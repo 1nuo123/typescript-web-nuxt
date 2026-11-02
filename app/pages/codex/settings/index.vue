@@ -9,9 +9,7 @@
       <div>
         <h1 class="m-0 text-xl font-semibold">电脑</h1>
         <p class="mt-1 mb-0 text-sm text-ink-muted">
-          {{ activeHostCount }} 台已连接，{{
-            devicesStore.hosts.length
-          }}
+          {{ activeHostCount }} 台已连接，{{ devicesStore.hosts.length }}
           台已登记
         </p>
       </div>
@@ -84,6 +82,12 @@
             <p class="mt-1 mb-0 truncate text-xs text-ink-muted">
               {{ host.platform }} · Agent {{ host.agent_version || '未上报' }} ·
               {{ host.update.channel }}
+            </p>
+            <p
+              v-if="getCodexHostCompatibilityMessage(host.compatibility)"
+              class="mt-1 mb-0 text-xs text-warning"
+            >
+              {{ getCodexHostCompatibilityMessage(host.compatibility) }}
             </p>
             <p
               v-if="host.doctor.issue_codes.length"
@@ -321,6 +325,7 @@ import {
 } from '~/types/codex-host'
 import { CodexRealtimeConnectionStatus } from '~/types/codex-realtime'
 import { LOGIN_ROUTE, buildCodexTasksRoute } from '~/types/routes'
+import { getCodexHostCompatibilityMessage } from '~/utils/codex-host-compatibility'
 import {
   readCodexBrowserNotificationPermission,
   refreshCodexBrowserNotificationPermission,

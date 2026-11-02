@@ -6,6 +6,7 @@ import {
 } from '~/types/codex-device'
 import { CodexEnrollmentIntentState } from '~/types/codex-enrollment'
 import { normalizeApiError } from '~/utils/errors'
+import { getCodexHostCompatibilityMessage } from '~/utils/codex-host-compatibility'
 
 export const useCodexEnrollment = () => {
   const route = useRoute()
@@ -208,7 +209,8 @@ export const useCodexEnrollment = () => {
         }
         if (host?.status === CodexHostStatus.Incompatible) {
           flowError.value =
-            '电脑已连接，当前 Codex 版本尚未适配。助手更新后可继续，无需重新绑定。'
+            getCodexHostCompatibilityMessage(host.compatibility) ??
+            '电脑已连接，执行尚未就绪。请查看连接助手诊断。'
           return
         }
         if (host?.status === CodexHostStatus.Revoked) {

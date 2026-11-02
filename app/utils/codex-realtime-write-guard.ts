@@ -1,4 +1,5 @@
 import { CodexRealtimeConnectionStatus } from '../types/codex-realtime'
+import { getCodexHostCompatibilityMessage } from './codex-host-compatibility'
 import {
   CodexCapabilityCode,
   CodexHostCompatibilityState,
@@ -37,7 +38,10 @@ export const getCodexRealtimeWriteBlockReason = (
     )
       return '目标电脑尚未就绪，请先恢复连接。'
     if (host.compatibility.state !== CodexHostCompatibilityState.Compatible)
-      return '电脑已连接，当前 Codex 版本的此项功能尚未适配。'
+      return (
+        getCodexHostCompatibilityMessage(host.compatibility) ??
+        '电脑已连接，兼容状态尚未确认，暂时不能执行。'
+      )
     const capabilities = host.capabilities.items.map((item) => item.code)
     const required = {
       turn_submission: CodexCapabilityCode.TurnStart,
