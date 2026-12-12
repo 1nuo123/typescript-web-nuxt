@@ -1,10 +1,7 @@
 <template>
   <div
-    v-if="
-      status !== CodexRealtimeConnectionStatus.Connected ||
-      historyStatus === 'failed'
-    "
-    class="fixed top-3 left-1/2 z-50 w-[min(92vw,42rem)] -translate-x-1/2 rounded-md border border-warning/25 bg-warning-soft px-4 py-2.5 text-center text-sm text-warning shadow-pop"
+    v-if="visible"
+    class="pointer-events-none fixed left-1/2 top-[max(.75rem,env(safe-area-inset-top))] z-50 w-fit max-w-[min(92vw,42rem)] -translate-x-1/2 break-words rounded-md border border-warning/25 bg-warning-soft px-4 py-2.5 text-center text-sm text-warning shadow-pop"
     role="status"
   >
     {{ message }}
@@ -27,6 +24,32 @@ const props = defineProps<{
     durationMs: number | null
   } | null
 }>()
+
+const slowConnection = ref(false)
+watch(
+  () => props.status,
+  (status, _, onCleanup) => {
+    slowConnection.value = false
+    if (status !== CodexRealtimeConnectionStatus.Connecting) return
+    const timer = setTimeout(() => {
+      slowConnection.value = true
+    }, 1500)
+    onCleanup(() => clearTimeout(timer))
+  },
+  { immediate: true },
+)
+
+const visible = computed(() => {
+  if (props.historyStatus === 'failed') return true
+  if (props.status === CodexRealtimeConnectionStatus.Connected) return false
+  if (props.status === CodexRealtimeConnectionStatus.Idle)
+    return Boolean(props.error)
+  return (
+    props.status !== CodexRealtimeConnectionStatus.Connecting ||
+    Boolean(props.error) ||
+    slowConnection.value
+  )
+})
 
 const message = computed(() => {
   if (

@@ -13,6 +13,10 @@ const FOLLOWING_BOTTOM_TOLERANCE_PX = 8
 const TIMELINE_ESTIMATED_ROW_HEIGHT_PX = 112
 const ITEM_SELECTOR = '[data-codex-item-id]'
 
+export const isCodexTimelineAtBottom = (element: HTMLElement): boolean =>
+  element.scrollHeight - element.scrollTop - element.clientHeight <=
+  FOLLOWING_BOTTOM_TOLERANCE_PX
+
 export const isUpwardTimelineKey = (key: string): boolean =>
   ['ArrowUp', 'PageUp', 'Home'].includes(key)
 
@@ -83,7 +87,8 @@ export const useCodexTimelineScrollController = (
   }
 
   const detach = (): void => {
-    if (!isFollowing.value) return
+    const element = container.value
+    if (!isFollowing.value || !element || element.scrollTop <= 0) return
     captureAnchor()
     state.value = CodexTimelineScrollState.Detached
     recordPerformance(
@@ -222,43 +227,46 @@ export const useCodexTimelineScrollController = (
 
   const onScroll = (): void => {
     const element = container.value
-    if (
-      element &&
-      !isFollowing.value &&
-      element.scrollHeight - element.scrollTop - element.clientHeight <=
-        FOLLOWING_BOTTOM_TOLERANCE_PX
-    ) {
-      follow()
-      return
+    if (element && !isFollowing.value) {
+      if (isCodexTimelineAtBottom(element)) return follow()
+      // 继续上翻时，后续流式更新应保留当前位置，而不是首次脱离时的位置。
+      captureAnchor()
     }
     persist()
   }
 
   const onWheel = (event: WheelEvent): void => {
-    if (isUpwardTimelineWheel(event.deltaY)) detach()
+    if (!event.ctrlKey && isUpwardTimelineWheel(event.deltaY)) detach()
   }
 
   const onTouchStart = (event: TouchEvent): void => {
-    touchStartY = event.touches.item(0)?.clientY ?? null
+    touchStartY =
+      event.touches.length > 1 ? null : (event.touches.item(0)?.clientY ?? null)
   }
 
   const onTouchMove = (event: TouchEvent): void => {
-    const currentY = event.touches.item(0)?.clientY
+    const currentY =
+      event.touches.length > 1 ? undefined : event.touches.item(0)?.clientY
+    // 手指向下拖动，内容才会向较早的消息滚动。
     if (
       touchStartY !== null &&
       currentY !== undefined &&
-      currentY < touchStartY
+      currentY > touchStartY
     )
       detach()
     touchStartY = currentY ?? null
   }
 
   const onPointerDown = (event: PointerEvent): void => {
-    pointerStartY = event.clientY
+    pointerStartY = event.pointerType === 'touch' ? null : event.clientY
   }
 
   const onPointerMove = (event: PointerEvent): void => {
-    if (pointerStartY !== null && event.clientY < pointerStartY) detach()
+    if (event.buttons === 0 || pointerStartY === null) {
+      pointerStartY = null
+      return
+    }
+    if (event.clientY < pointerStartY) detach()
     pointerStartY = event.clientY
   }
 
@@ -269,15 +277,27 @@ export const useCodexTimelineScrollController = (
   const attach = (
     nextContainer: HTMLElement,
     nextBottomSentinel: HTMLElement,
+    following = isFollowing.value,
   ): void => {
     dispose()
     container.value = nextContainer
     bottomSentinel.value = nextBottomSentinel
+    if (following !== isFollowing.value) {
+      state.value = following
+        ? CodexTimelineScrollState.Following
+        : CodexTimelineScrollState.Detached
+      if (following) anchor = null
+      else captureAnchor()
+    }
     options.onViewportResize?.(nextContainer.clientHeight)
     if (typeof IntersectionObserver !== 'undefined') {
       intersectionObserver = new IntersectionObserver(
         (entries) => {
-          if (entries.some((entry) => entry.isIntersecting)) follow()
+          if (
+            entries.some((entry) => entry.isIntersecting) &&
+            isCodexTimelineAtBottom(nextContainer)
+          )
+            follow()
         },
         { root: nextContainer, threshold: 1 },
       )

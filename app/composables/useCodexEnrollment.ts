@@ -1,410 +1,371 @@
-import type { CodexAgentReleaseDownloadDetail } from '~/types/codex-agent-release'
-import { CodexHostStatus } from '~/types/codex-host'
 import {
-  DeviceAuthorizationDecision,
+  type DeviceAuthorizationDecision,
   DeviceAuthorizationState,
+  type DeviceAuthorizationView,
 } from '~/types/codex-device'
 import { CodexEnrollmentIntentState } from '~/types/codex-enrollment'
-import { normalizeApiError } from '~/utils/errors'
+import { CodexHostStatus } from '~/types/codex-host'
+import { buildCodexTasksRoute } from '~/types/routes'
 import { getCodexHostCompatibilityMessage } from '~/utils/codex-host-compatibility'
+import { getDisplayError, normalizeApiError } from '~/utils/errors'
+
+const VERIFY_DEVICE_PATH = '/codex/verify-device'
+const POLL_TIMEOUT_MS = 300_000
+const retryable = (error: unknown) =>
+  [0, 408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524].includes(
+    normalizeApiError(error).statusCode,
+  )
+
+// Only a local navigation action can request a protocol launch, never a URL parameter.
+export const openCodexEnrollment = (mode: 'local' | 'code') =>
+  navigateTo({
+    path: VERIFY_DEVICE_PATH,
+    state: { launchCodexAgent: mode === 'local' },
+  })
+
+const waitForNextPoll = (signal: AbortSignal) =>
+  new Promise<void>((resolve) => {
+    const finish = () => {
+      clearTimeout(timer)
+      signal.removeEventListener('abort', finish)
+      resolve()
+    }
+    const timer = setTimeout(finish, 1_000)
+    signal.addEventListener('abort', finish, { once: true })
+  })
 
 export const useCodexEnrollment = () => {
   const route = useRoute()
   const devicesStore = useCodexDevicesStore()
+  const sessionStore = useCodexSessionStore()
+  const enrollmentClient = new CodexEnrollmentClient()
   const userCode = ref(
     typeof route.query.user_code === 'string' ? route.query.user_code : '',
   )
-  const intentId = ref(
-    typeof route.query.intent_id === 'string' ? route.query.intent_id : '',
+  const normalizedCode = computed(() =>
+    userCode.value
+      .trim()
+      .toUpperCase()
+      .replace(/[\s-]+/g, '')
+      .replace(/^([A-Z0-9]{4})([A-Z0-9]{4})$/, '$1-$2'),
   )
-  const showManualFallback = ref(!intentId.value)
-  const agentRelease = ref<CodexAgentReleaseDownloadDetail | null>(null)
-  const internalReleaseAcknowledged = ref(false)
+  const validCode = computed(() =>
+    /^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(normalizedCode.value),
+  )
   const browserOrigin = ref('')
-  const hostStatusLoaded = ref(false)
-  const ENROLLMENT_POLL_INTERVAL_MS = 1_000
-  const ENROLLMENT_POLL_MAXIMUM_ATTEMPTS = 300
-  const CONNECTED_WORKSPACE_TIMEOUT_MS = 300_000
-  let workspaceWaitInFlight: Promise<void> | null = null
-  const flowError = ref('')
-  const releaseError = ref('')
-  const resumedHostId = ref<string | null>(null)
-  let generation = 0
-  let launchUri = ''
-  let intentExpiresAt = 0
-  const restarting = ref(false)
-  let connectionWaitAbort = new AbortController()
-  let pollingStopped = false
-  let pollingTimer: ReturnType<typeof setTimeout> | null = null
-  let resolvePoll: (() => void) | null = null
-
   const fallbackVerificationUrl = computed(() => {
-    const normalizedCode = userCode.value.trim().toUpperCase()
-    if (!browserOrigin.value || normalizedCode.length < 6) return ''
-    const url = new URL('/codex/verify-device', browserOrigin.value)
-    url.searchParams.set('user_code', normalizedCode)
+    if (!browserOrigin.value || !validCode.value) return ''
+    const url = new URL(VERIFY_DEVICE_PATH, browserOrigin.value)
+    url.searchParams.set('user_code', normalizedCode.value)
     return url.toString()
   })
 
-  const connectedHost = computed(
-    () =>
-      devicesStore.hosts.find(
-        (host) =>
-          host.status === CodexHostStatus.Online &&
-          host.host_id ===
-            (resumedHostId.value ?? devicesStore.verification?.hostId),
-      ) ?? null,
+  const showManualFallback = ref(!route.query.intent_id)
+  const flowError = ref('')
+  const busy = ref(false)
+  const launching = ref(false)
+  const targetHostId = ref<string | null>(null)
+  const targetHost = computed(() =>
+    devicesStore.hosts.find((host) => host.host_id === targetHostId.value),
   )
+  const verification = computed(() => devicesStore.verification)
+  let active = new AbortController()
+  let launch: { id: string; uri: string; expires: number } | null = null
 
-  const isInternalRelease = computed(
-    () =>
-      !!agentRelease.value?.download_url &&
-      agentRelease.value.distribution_mode === 'internal',
-  )
-
-  const canDownloadAgent = computed(
-    () =>
-      Boolean(agentRelease.value?.download_url) &&
-      (!isInternalRelease.value || internalReleaseAcknowledged.value),
-  )
-
-  const resultLabel = computed(() => {
-    const state = devicesStore.verification?.state
-    if (state === DeviceAuthorizationState.Approved)
-      return '电脑已批准，正在启动助手并同步项目'
-    if (state === DeviceAuthorizationState.Denied) return '电脑已拒绝'
-    if (state === DeviceAuthorizationState.Expired) return '授权已过期'
-    return '授权状态已更新'
-  })
-
-  const resultVariant = computed<'success' | 'warning' | 'danger'>(() => {
-    const state = devicesStore.verification?.state
-    if (state === DeviceAuthorizationState.Approved) return 'success'
-    if (state === DeviceAuthorizationState.Expired) return 'warning'
-    return 'danger'
-  })
-
-  const readAuthorization = async () => {
+  const reset = () => {
+    active.abort()
+    active = new AbortController()
+    devicesStore.clearVerification()
+    targetHostId.value = null
     flowError.value = ''
-    try {
-      await devicesStore.readAuthorization(userCode.value)
-      if (
-        devicesStore.verification?.state === DeviceAuthorizationState.Approved
-      )
-        await waitForConnectedWorkspace()
-    } catch {
-      flowError.value =
-        devicesStore.errorLabel() || '无法读取授权，请检查用户代码后重试。'
-    }
+    busy.value = false
+    launching.value = false
   }
 
-  const decide = async (decision: DeviceAuthorizationDecision) => {
-    try {
-      await devicesStore.decideAuthorization(decision)
-      if (decision === DeviceAuthorizationDecision.Approve)
-        await waitForConnectedWorkspace()
-    } catch {
-      flowError.value = devicesStore.errorLabel() || '授权未完成，请重试。'
-    }
-  }
-
-  const continueConnection = async (): Promise<void> => {
-    if (restarting.value) return
-    restarting.value = true
+  const run = async (operation: (signal: AbortSignal) => Promise<void>) => {
+    if (busy.value) return
+    const { signal } = active
+    busy.value = true
     flowError.value = ''
     try {
-      if (
-        devicesStore.verification?.state === DeviceAuthorizationState.Approved
-      ) {
-        await waitForConnectedWorkspace()
-        return
-      }
-      generation += 1
-      connectionWaitAbort.abort()
-      connectionWaitAbort = new AbortController()
-      if (pollingTimer !== null) clearTimeout(pollingTimer)
-      resolvePoll?.()
-      if (launchUri && Date.now() < intentExpiresAt) {
-        window.location.assign(launchUri)
-        await pollEnrollmentIntent()
-        return
-      }
-      const enrollment = await new CodexEnrollmentClient().create()
-      if (!('launch_uri' in enrollment.detail))
-        throw new Error('连接请求未签发')
-      intentId.value = enrollment.header.intent_id
-      launchUri = enrollment.detail.launch_uri
-      intentExpiresAt = Date.parse(enrollment.detail.expires_at)
-      await navigateTo(
-        { path: route.path, query: { intent_id: intentId.value } },
-        { replace: true },
-      )
-      devicesStore.clearVerification()
-      showManualFallback.value = false
-      window.location.assign(enrollment.detail.launch_uri)
-      await pollEnrollmentIntent()
-    } catch {
-      flowError.value = '无法继续连接，请重试；跨设备连接可使用用户代码。'
+      await operation(signal)
+    } catch (error) {
+      if (!signal.aborted)
+        flowError.value =
+          devicesStore.errorLabel() || getDisplayError(error).description
     } finally {
-      restarting.value = false
+      if (!signal.aborted) busy.value = false
     }
   }
 
-  const downloadAgent = (): void => {
-    if (agentRelease.value?.download_url && canDownloadAgent.value)
-      window.location.assign(agentRelease.value.download_url)
-  }
-
-  const openTasks = async (): Promise<void> => {
-    await waitForConnectedWorkspace()
-  }
-
-  const waitForConnectedWorkspace = (): Promise<void> => {
-    if (workspaceWaitInFlight) return workspaceWaitInFlight
-    workspaceWaitInFlight = pollConnectedWorkspace().finally(() => {
-      workspaceWaitInFlight = null
-    })
-    return workspaceWaitInFlight
-  }
-
-  const pollConnectedWorkspace = async (): Promise<void> => {
-    const sessionStore = useCodexSessionStore()
-    const targetHostId =
-      resumedHostId.value ?? devicesStore.verification?.hostId
-    if (!targetHostId || pollingStopped) return
-    const currentGeneration = generation
-    const deadline = Date.now() + CONNECTED_WORKSPACE_TIMEOUT_MS
-    let online = false
-    let lastError = ''
-    let selected = false
-    while (
-      Date.now() < deadline &&
-      !pollingStopped &&
-      currentGeneration === generation
-    ) {
+  const poll = async (
+    signal: AbortSignal,
+    step: () => Promise<boolean>,
+    timeoutLabel: () => string,
+  ) => {
+    const deadline = Date.now() + POLL_TIMEOUT_MS
+    let interrupted = false
+    while (!signal.aborted && Date.now() < deadline) {
       try {
-        if (!selected) {
-          await sessionStore.selectHost(targetHostId)
-          selected = true
+        if (await step()) return
+        if (signal.aborted) return
+        interrupted = false
+        flowError.value = ''
+      } catch (error) {
+        if (signal.aborted) return
+        if (!retryable(error)) throw error
+        interrupted = true
+        flowError.value = '网络暂时中断，正在重试。'
+      }
+      await waitForNextPoll(signal)
+    }
+    if (!signal.aborted)
+      flowError.value = interrupted
+        ? '连接超时，请检查网络后重试。'
+        : timeoutLabel()
+  }
+
+  const connectHost = async (hostId: string, signal: AbortSignal) => {
+    targetHostId.value = hostId
+    launch = null
+    let activated = false
+    await poll(
+      signal,
+      async () => {
+        // Activation already fetches the host, workspaces and initial selection.
+        const refresh = activated
+        if (refresh) await sessionStore.loadHosts()
+        else {
+          await sessionStore.selectHost(hostId)
+          activated = true
         }
-        await sessionStore.loadHosts()
-        if (pollingStopped || currentGeneration !== generation) return
-        online = sessionStore.hosts.some(
-          (host) =>
-            host.host_id === targetHostId &&
-            host.status === CodexHostStatus.Online,
-        )
-        const host = sessionStore.hosts.find(
-          (host) => host.host_id === targetHostId,
-        )
-        if (host?.doctor.issue_codes.includes('cli_not_found')) {
-          flowError.value =
-            '电脑已连接，但未找到本机 Codex。请在连接助手中选择已安装的程序。'
-          return
+        signal.throwIfAborted()
+        if (sessionStore.selectedHostId !== hostId) {
+          flowError.value = '当前电脑已切换，请重新选择要连接的电脑。'
+          return true
         }
-        if (host?.doctor.issue_codes.includes('app_server_start_failed')) {
+        const host = targetHost.value
+        if (host?.status === CodexHostStatus.Revoked) {
+          flowError.value = '这台电脑的授权已撤销，请重新连接并授权。'
+          return true
+        }
+        if (
+          host?.connected &&
+          host.doctor.issue_codes.includes('cli_not_found')
+        ) {
           flowError.value =
-            '电脑已连接，本机 Codex 暂时无法启动。助手会自动重试，也可打开本机诊断查看原因。'
-          return
+            '电脑已连接，但未找到 Codex。请安装最新版 Codex CLI 后重试。'
+          return true
+        }
+        if (
+          host?.connected &&
+          host.doctor.issue_codes.includes('app_server_start_failed')
+        ) {
+          flowError.value =
+            '电脑已连接，但 Codex 未能启动。请查看连接助手诊断。'
+          return true
         }
         if (host?.status === CodexHostStatus.Incompatible) {
           flowError.value =
             getCodexHostCompatibilityMessage(host.compatibility) ??
             '电脑已连接，执行尚未就绪。请查看连接助手诊断。'
-          return
+          return true
         }
-        if (host?.status === CodexHostStatus.Revoked) {
-          flowError.value = '这台电脑的授权已撤销，请重新连接并授权。'
-          return
+        if (host?.status !== CodexHostStatus.Online) return false
+        if (refresh) await sessionStore.loadWorkspaces()
+        signal.throwIfAborted()
+        if (sessionStore.selectedHostId !== hostId) {
+          flowError.value = '当前电脑已切换，请重新选择要连接的电脑。'
+          return true
         }
-        if (online) {
-          await sessionStore.loadWorkspaces()
-          if (pollingStopped) return
-          if (sessionStore.selectedWorkspaceId) {
-            await navigateTo({
-              path: '/codex/tasks',
-              query: {
-                hostId: targetHostId,
-                workspaceId: sessionStore.selectedWorkspaceId,
-              },
-            })
-            return
-          }
-        }
-        lastError = ''
-      } catch (error) {
-        if (pollingStopped) return
-        const normalized = normalizeApiError(error)
-        if ([401, 403].includes(normalized.statusCode)) {
-          flowError.value =
-            normalized.statusCode === 401
-              ? '登录授权已失效，请重新登录。'
-              : '请求被拒绝，请核对账号权限或网关策略。'
-          return
-        }
-        if (
-          ![
-            0, 408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524,
-          ].includes(normalized.statusCode)
-        ) {
-          flowError.value = normalized.message
-          return
-        }
-        lastError =
-          '控制面或网关暂时不可达；已保留电脑授权，恢复后点击继续连接。'
-      }
-      await waitForNextPoll()
-    }
-    if (!pollingStopped)
-      flowError.value =
-        lastError ||
-        (online
-          ? '电脑已上线，但尚未同步项目。请在本机确认目录与执行配置后继续。'
-          : '电脑尚未上线。请检查本机 Agent 是否运行及网络状态，无需重新绑定。')
+        const workspace = sessionStore.selectedWorkspace?.enabled
+          ? sessionStore.selectedWorkspace
+          : sessionStore.workspaces.find((item) => item.enabled)
+        if (!workspace) return false
+        if (!sessionStore.restoreWorkspace(workspace.workspace_id)) return false
+        flowError.value = ''
+        await navigateTo(
+          buildCodexTasksRoute({ hostId, workspaceId: workspace.workspace_id }),
+          { replace: true },
+        )
+        return true
+      },
+      () =>
+        targetHost.value?.status === CodexHostStatus.Online
+          ? '电脑已上线，但尚未同步项目。请在本机确认项目目录。'
+          : '电脑尚未上线。请检查本机助手和网络，无需重新绑定。',
+    )
   }
 
-  const waitForNextPoll = async (): Promise<void> => {
-    await new Promise<void>((resolve) => {
-      resolvePoll = resolve
-      pollingTimer = setTimeout(resolve, ENROLLMENT_POLL_INTERVAL_MS)
+  const resumeAuthorization = async (
+    view: DeviceAuthorizationView,
+    signal: AbortSignal,
+  ) => {
+    if (view.state === DeviceAuthorizationState.Approving) {
+      await poll(
+        signal,
+        async () => {
+          view = await devicesStore.readAuthorization(view.userCode, signal)
+          return view.state !== DeviceAuthorizationState.Approving
+        },
+        () => '设备授权仍在处理中，请稍后继续。',
+      )
+    }
+    if (signal.aborted || view.state !== DeviceAuthorizationState.Approved)
+      return
+    if (view.hostId) await connectHost(view.hostId, signal)
+    else flowError.value = '授权已批准，等待电脑信息同步。'
+  }
+
+  const readAuthorization = () =>
+    run(async (signal) => {
+      if (!validCode.value) {
+        flowError.value = '请输入完整的 8 位用户代码。'
+        return
+      }
+      const view = await devicesStore.readAuthorization(
+        normalizedCode.value,
+        signal,
+      )
+      await resumeAuthorization(view, signal)
+    })
+
+  const decide = (decision: DeviceAuthorizationDecision) =>
+    run(async (signal) => {
+      let view: DeviceAuthorizationView
+      try {
+        view = await devicesStore.decideAuthorization(decision, signal)
+      } catch (error) {
+        const previous = verification.value
+        if (
+          signal.aborted ||
+          !previous ||
+          (!retryable(error) && normalizeApiError(error).statusCode !== 409)
+        )
+          throw error
+        // A missing response is not a failed decision. Check that same code before offering a retry.
+        view = await devicesStore.readAuthorization(previous.userCode, signal)
+        if (view.state === DeviceAuthorizationState.PendingUser) throw error
+      }
+      await resumeAuthorization(view, signal)
+    })
+
+  const pollIntent = async (id: string, signal: AbortSignal) => {
+    let hostId: string | null = null
+    await poll(
+      signal,
+      async () => {
+        const { detail } = await enrollmentClient.read(id, signal)
+        signal.throwIfAborted()
+        if ('host_id' in detail && detail.host_id) {
+          hostId = detail.host_id
+          return true
+        }
+        if (
+          detail.state === CodexEnrollmentIntentState.Consumed &&
+          detail.authorization &&
+          detail.user_code
+        ) {
+          launch = null
+          userCode.value = detail.user_code
+          devicesStore.setVerification(detail.user_code, detail.authorization)
+          return true
+        }
+        if (Date.now() < Date.parse(detail.expires_at)) return false
+        launch = null
+        flowError.value = '连接请求已过期，请重新连接。'
+        return true
+      },
+      () => '未收到本机助手的响应。可重新打开助手或使用用户代码。',
+    )
+    if (signal.aborted || (!hostId && !verification.value)) return
+    flowError.value = ''
+    if (hostId) await connectHost(hostId, signal)
+    else if (verification.value)
+      await resumeAuthorization(verification.value, signal)
+  }
+
+  const useCode = () => {
+    reset()
+    launch = null
+    userCode.value = ''
+    showManualFallback.value = true
+    return navigateTo({ path: VERIFY_DEVICE_PATH }, { replace: true })
+  }
+
+  const continueConnection = () => {
+    if (launching.value || devicesStore.loading) return
+    reset()
+    showManualFallback.value = false
+    return run(async (signal) => {
+      launching.value = true
+      try {
+        if (!launch || Date.now() >= launch.expires) {
+          const { header, detail } = await enrollmentClient.create(signal)
+          signal.throwIfAborted()
+          if (!('launch_uri' in detail)) {
+            flowError.value = '连接请求未签发，请重试。'
+            return
+          }
+          launch = {
+            id: header.intent_id,
+            uri: detail.launch_uri,
+            expires: Date.parse(detail.expires_at),
+          }
+          await navigateTo(
+            {
+              path: VERIFY_DEVICE_PATH,
+              query: { intent_id: launch.id },
+              state: { launchCodexAgent: false },
+            },
+            { replace: true },
+          )
+          signal.throwIfAborted()
+        }
+        window.location.assign(launch.uri)
+      } finally {
+        if (!signal.aborted) launching.value = false
+      }
+      await pollIntent(launch.id, signal)
     })
   }
 
-  const pollEnrollmentIntent = async (): Promise<void> => {
-    if (!intentId.value) return
-    const client = new CodexEnrollmentClient()
-    const currentGeneration = generation
-    for (
-      let attempt = 0;
-      attempt < ENROLLMENT_POLL_MAXIMUM_ATTEMPTS &&
-      !pollingStopped &&
-      currentGeneration === generation;
-      attempt += 1
-    ) {
-      let enrollment
-      try {
-        enrollment = await client.read(
-          intentId.value,
-          connectionWaitAbort.signal,
-        )
-      } catch (error) {
-        if (pollingStopped || currentGeneration !== generation) return
-        const normalized = normalizeApiError(error)
-        if (
-          ![
-            0, 408, 425, 429, 500, 502, 503, 504, 520, 521, 522, 523, 524,
-          ].includes(normalized.statusCode)
-        ) {
-          flowError.value = normalized.message || '连接请求已失效，请重新连接。'
-          return
-        }
-        flowError.value = '网络暂时中断，正在继续连接。'
-        await waitForNextPoll()
-        continue
-      }
-      if (pollingStopped || currentGeneration !== generation) return
-      intentExpiresAt = Date.parse(enrollment.detail.expires_at)
-      const approved =
-        'authorization' in enrollment.detail &&
-        enrollment.detail.authorization?.detail.kind === 'status' &&
-        enrollment.detail.authorization.detail.state ===
-          DeviceAuthorizationState.Approved
-      if (
-        Date.now() >= intentExpiresAt &&
-        !approved &&
-        !('host_id' in enrollment.detail && enrollment.detail.host_id)
-      ) {
-        flowError.value = '连接请求已过期，请重新连接。'
-        return
-      }
-      flowError.value = ''
-      if ('host_id' in enrollment.detail && enrollment.detail.host_id) {
-        resumedHostId.value = enrollment.detail.host_id
-        await waitForConnectedWorkspace()
-        return
-      }
-      if (
-        enrollment.detail.state === CodexEnrollmentIntentState.Consumed &&
-        'authorization' in enrollment.detail &&
-        enrollment.detail.authorization &&
-        enrollment.detail.user_code
-      ) {
-        userCode.value = enrollment.detail.user_code
-        devicesStore.setVerificationFromIntent(
-          enrollment.detail.user_code,
-          enrollment.detail.authorization,
-        )
-        if (
-          devicesStore.verification?.state === DeviceAuthorizationState.Approved
-        )
-          await waitForConnectedWorkspace()
-        else if (
-          devicesStore.verification?.state ===
-          DeviceAuthorizationState.Approving
-        ) {
-          await waitForNextPoll()
-          continue
-        }
-        return
-      }
-      await waitForNextPoll()
-    }
-    if (!pollingStopped) showManualFallback.value = true
-  }
+  const retryHost = () =>
+    run(async (signal) => {
+      if (targetHostId.value) await connectHost(targetHostId.value, signal)
+    })
 
-  onMounted(async () => {
+  onMounted(() => {
+    devicesStore.clearVerification()
     browserOrigin.value = window.location.origin
-    const [releaseResult] = await Promise.allSettled([
-      new CodexAgentReleaseClient().readCurrent(),
-      devicesStore.loadHosts(),
-    ])
-    if (releaseResult.status === 'fulfilled')
-      agentRelease.value = releaseResult.value.detail
-    else {
-      agentRelease.value = null
-      releaseError.value = '安装包信息暂时无法读取，请刷新页面重试。'
-    }
-    hostStatusLoaded.value = true
-    if (connectedHost.value) return
-    if (intentId.value) {
-      try {
-        await pollEnrollmentIntent()
-      } catch {
-        showManualFallback.value = true
-      }
-      return
-    }
-    if (userCode.value.trim()) await readAuthorization()
+    const id = route.query.intent_id
+    if (typeof id === 'string' && id)
+      return run((signal) => pollIntent(id, signal))
+    if (userCode.value.trim()) return readAuthorization()
+    if (window.history.state?.launchCodexAgent) return continueConnection()
   })
 
   onBeforeUnmount(() => {
-    pollingStopped = true
-    generation += 1
-    connectionWaitAbort.abort()
-    if (pollingTimer !== null) clearTimeout(pollingTimer)
-    resolvePoll?.()
+    active.abort()
+    devicesStore.clearVerification()
   })
 
   return {
     devicesStore,
+    verification,
     userCode,
+    validCode,
     showManualFallback,
-    agentRelease,
-    internalReleaseAcknowledged,
-    hostStatusLoaded,
     flowError,
-    restarting,
+    busy,
+    launching,
     fallbackVerificationUrl,
-    connectedHost,
-    isInternalRelease,
-    canDownloadAgent,
-    resultLabel,
-    resultVariant,
+    targetHostId,
+    targetHost,
     readAuthorization,
     decide,
     continueConnection,
-    downloadAgent,
-    openTasks,
-    releaseError,
+    useCode,
+    retryHost,
   }
 }

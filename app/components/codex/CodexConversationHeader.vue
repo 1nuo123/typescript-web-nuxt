@@ -50,12 +50,6 @@
       <Settings2 class="size-4" aria-hidden="true" />
     </NuxtLink>
 
-    <CodexTurnActions
-      :active="activeTurn && canOperate"
-      :interrupting="interrupting"
-      @interrupt="$emit('interrupt')"
-    />
-
     <details v-if="thread" class="relative">
       <summary
         class="grid size-8 list-none place-items-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink"
@@ -137,14 +131,12 @@ import { CodexContextView } from '~/stores/codex-ui'
 
 defineProps<{
   activeTurn: boolean
-  interrupting: boolean
   compacting: boolean
   canCompact: boolean
   canOperate: boolean
 }>()
 
 const emit = defineEmits<{
-  interrupt: []
   compact: []
   'open-context': [view: CodexContextView, selectedItemId?: string]
 }>()

@@ -4,7 +4,7 @@ import { AuthStepUpPurpose } from '~/types/auth'
 import type { CodexHost } from '~/types/codex-host'
 import {
   CodexDeviceErrorCode,
-  DeviceAuthorizationDecision,
+  type DeviceAuthorizationDecision,
   type DeviceAuthorizationEnvelope,
   type DeviceAuthorizationView,
 } from '~/types/codex-device'
@@ -64,23 +64,27 @@ export const useCodexDevicesStore = defineStore('codex-devices', {
 
     async readAuthorization(
       userCode: string,
+      signal?: AbortSignal,
     ): Promise<DeviceAuthorizationView> {
       this.loading = true
       this.lastError = null
       try {
         const normalizedCode = userCode.trim().toUpperCase()
-        const envelope = await createCodexDevicesClient().read(normalizedCode)
-        this.verification = toVerificationView(normalizedCode, envelope)
-        return this.verification
+        const envelope = await createCodexDevicesClient().read(
+          normalizedCode,
+          signal,
+        )
+        signal?.throwIfAborted()
+        return this.setVerification(normalizedCode, envelope)
       } catch (error) {
-        this.lastError = error as ApiErrorPayload
+        if (!signal?.aborted) this.lastError = error as ApiErrorPayload
         throw error
       } finally {
-        this.loading = false
+        if (!signal?.aborted) this.loading = false
       }
     },
 
-    setVerificationFromIntent(
+    setVerification(
       userCode: string,
       envelope: DeviceAuthorizationEnvelope,
     ): DeviceAuthorizationView {
@@ -91,31 +95,32 @@ export const useCodexDevicesStore = defineStore('codex-devices', {
 
     async decideAuthorization(
       decision: DeviceAuthorizationDecision,
-    ): Promise<void> {
-      if (!this.verification) throw new Error('设备授权尚未读取。')
+      signal?: AbortSignal,
+    ): Promise<DeviceAuthorizationView> {
+      const verification = this.verification
+      if (!verification) throw new Error('设备授权尚未读取。')
       this.loading = true
+      this.lastError = null
       try {
-        const envelope = await createCodexDevicesClient().decide({
-          header: createDeviceAuthorizationRequestHeader(),
-          detail: {
-            enrollment_id: this.verification.enrollmentId,
-            user_code: this.verification.userCode,
-            decision,
-            idempotency_key: createCodexIdempotencyKey(),
+        const envelope = await createCodexDevicesClient().decide(
+          {
+            header: createDeviceAuthorizationRequestHeader(),
+            detail: {
+              enrollment_id: verification.enrollmentId,
+              user_code: verification.userCode,
+              decision,
+              idempotency_key: createCodexIdempotencyKey(),
+            },
           },
-        })
-        this.verification = toVerificationView(
-          this.verification.userCode,
-          envelope,
+          signal,
         )
-        if (decision === DeviceAuthorizationDecision.Approve) {
-          await this.loadHosts()
-        }
+        signal?.throwIfAborted()
+        return this.setVerification(verification.userCode, envelope)
       } catch (error) {
-        this.lastError = error as ApiErrorPayload
+        if (!signal?.aborted) this.lastError = error as ApiErrorPayload
         throw error
       } finally {
-        this.loading = false
+        if (!signal?.aborted) this.loading = false
       }
     },
 
@@ -162,6 +167,7 @@ export const useCodexDevicesStore = defineStore('codex-devices', {
 
     clearVerification(): void {
       this.verification = null
+      this.loading = false
       this.lastError = null
     },
   },

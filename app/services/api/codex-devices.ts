@@ -22,14 +22,19 @@ export const createDeviceAuthorizationRequestHeader =
 export const createCodexDevicesClient = () => {
   const client = createCodexApiClient()
   return {
-    read: (userCode: string) =>
+    read: (userCode: string, signal?: AbortSignal) =>
       client.get<DeviceAuthorizationEnvelope>(
         `${CODEX_DEVICE_AUTHORIZATIONS_PATH}/${encodeURIComponent(userCode)}`,
+        { signal },
       ),
-    decide: (body: DeviceAuthorizationDecideRequestEnvelope) =>
+    decide: (
+      body: DeviceAuthorizationDecideRequestEnvelope,
+      signal?: AbortSignal,
+    ) =>
       client.post<DeviceAuthorizationEnvelope>(
         `${CODEX_DEVICE_AUTHORIZATIONS_PATH}/decisions`,
         body,
+        { signal },
       ),
   }
 }

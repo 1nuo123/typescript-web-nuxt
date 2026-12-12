@@ -1,27 +1,25 @@
 <template>
-  <div v-if="active" class="flex items-center gap-2">
-    <span class="hidden items-center gap-1.5 text-xs text-ink-muted sm:flex">
-      <span class="size-1.5 animate-pulse rounded-full bg-accent" />
-      正在运行
-    </span>
-    <BaseButton
-      variant="danger"
-      size="sm"
-      :disabled="interrupting"
-      title="中断当前会话"
-      @click="$emit('interrupt')"
-    >
-      <Square class="size-3" fill="currentColor" aria-hidden="true" />
-      {{ interrupting ? '中断中…' : '中断' }}
-    </BaseButton>
-  </div>
+  <button
+    type="button"
+    class="grid size-10 shrink-0 place-items-center rounded-full border border-line text-ink hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-50"
+    :disabled="interrupting || Boolean(disabledReason)"
+    :title="disabledReason || '中断当前会话'"
+    :aria-label="interrupting ? '中断中' : '中断'"
+    :aria-busy="interrupting"
+    @click="$emit('interrupt')"
+  >
+    <LoaderCircle
+      v-if="interrupting"
+      class="size-5 animate-spin"
+      aria-hidden="true"
+    />
+    <Square v-else class="size-4" fill="currentColor" aria-hidden="true" />
+  </button>
 </template>
 
 <script setup lang="ts">
-import { Square } from '@lucide/vue'
+import { LoaderCircle, Square } from '@lucide/vue'
 
-withDefaults(defineProps<{ active: boolean; interrupting?: boolean }>(), {
-  interrupting: false,
-})
+defineProps<{ interrupting: boolean; disabledReason: string | null }>()
 defineEmits<{ interrupt: [] }>()
 </script>

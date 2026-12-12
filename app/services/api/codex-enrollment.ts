@@ -11,7 +11,7 @@ export const CODEX_ENROLLMENT_INTENTS_PATH = '/codex/enrollment-intents'
 export class CodexEnrollmentClient {
   private readonly client = createCodexApiClient()
 
-  create(): Promise<CodexEnrollmentIntentEnvelope> {
+  create(signal?: AbortSignal): Promise<CodexEnrollmentIntentEnvelope> {
     const request: CodexEnrollmentIntentCreateRequestEnvelope = {
       header: this.buildRequestHeader(),
       detail: { return_path: '/codex/verify-device' },
@@ -19,6 +19,7 @@ export class CodexEnrollmentClient {
     return this.client.post<CodexEnrollmentIntentEnvelope>(
       CODEX_ENROLLMENT_INTENTS_PATH,
       request,
+      { signal },
     )
   }
 

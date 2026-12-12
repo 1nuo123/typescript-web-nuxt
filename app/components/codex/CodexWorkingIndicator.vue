@@ -1,6 +1,6 @@
 <template>
   <article
-    class="codex-message flex w-full min-w-0 max-w-full gap-3 overflow-hidden px-1 py-3"
+    class="codex-message codex-reading-column flex w-full min-w-0 gap-3 overflow-hidden px-2 py-3"
     role="status"
     aria-live="polite"
     :aria-label="`Codex ${label}`"

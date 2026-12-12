@@ -4,7 +4,7 @@
   >
     <CodexMobilePageHeader title="电脑设置" />
     <header
-      class="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-center sm:justify-between"
+      class="flex flex-col gap-4 border-b border-line pb-5 lg:flex-row lg:items-center lg:justify-between"
     >
       <div>
         <h1 class="m-0 text-xl font-semibold">电脑</h1>
@@ -13,10 +13,19 @@
           台已登记
         </p>
       </div>
-      <BaseButton :loading="connecting" @click="connectComputer">
-        <Plus class="size-4" aria-hidden="true" />
-        连接我的电脑
-      </BaseButton>
+      <div
+        class="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+      >
+        <BaseButton @click="openCodexEnrollment('local')">
+          <Plus class="mr-2 size-4" aria-hidden="true" />
+          连接我的电脑
+        </BaseButton>
+        <CodexAgentDownload :hosts="devicesStore.hosts" />
+        <BaseButton variant="ghost" @click="openCodexEnrollment('code')">
+          <KeyRound class="mr-2 size-4" aria-hidden="true" />
+          使用用户代码
+        </BaseButton>
+      </div>
     </header>
 
     <AppAlert
@@ -79,9 +88,26 @@
                 {{ compatibilityLabel(host.compatibility.state) }}
               </BaseBadge>
             </div>
-            <p class="mt-1 mb-0 truncate text-xs text-ink-muted">
-              {{ host.platform }} · Agent {{ host.agent_version || '未上报' }} ·
-              {{ host.update.channel }}
+            <p class="mt-1 mb-0 break-words text-xs text-ink-muted">
+              {{ host.platform }} · 助手 {{ host.agent_version || '未上报' }}
+              <template v-if="host.codex_version">
+                · Codex {{ host.codex_version }}</template
+              >
+              <template
+                v-if="host.update.state === CodexHostUpdateState.Available"
+              >
+                · 助手可更新 {{ host.update.target_version }}</template
+              >
+              <template
+                v-else-if="host.update.state === CodexHostUpdateState.Updating"
+              >
+                · 助手更新中</template
+              >
+              <template
+                v-else-if="host.update.state === CodexHostUpdateState.Failed"
+              >
+                · 助手更新失败</template
+              >
             </p>
             <p
               v-if="getCodexHostCompatibilityMessage(host.compatibility)"
@@ -162,11 +188,6 @@
           </span>
         </div>
       </div>
-      <div>
-        <BaseButton size="sm" variant="ghost" @click="openAddDialog">
-          使用用户代码连接
-        </BaseButton>
-      </div>
     </section>
 
     <section class="grid gap-3 border-t border-line pt-6">
@@ -221,27 +242,6 @@
         >
       </div>
     </section>
-
-    <BaseModal
-      :open="dialogMode === DialogMode.Add"
-      title="使用用户代码连接"
-      description="仅在自定义 URI 无法启动或跨设备连接时使用。"
-      size="sm"
-      @close="closeDialog"
-    >
-      <form class="grid gap-4" @submit.prevent="openVerification">
-        <BaseInput
-          v-model="userCode"
-          label="用户代码"
-          placeholder="ABCD-EFGH"
-          autocomplete="one-time-code"
-        />
-        <BaseButton type="submit" :disabled="userCode.trim().length < 6">
-          继续
-          <ArrowRight class="size-4" aria-hidden="true" />
-        </BaseButton>
-      </form>
-    </BaseModal>
 
     <BaseModal
       :open="dialogMode === DialogMode.Rename"
@@ -303,7 +303,7 @@
 
 <script setup lang="ts">
 import {
-  ArrowRight,
+  KeyRound,
   Laptop,
   Plus,
   Pencil,
@@ -312,15 +312,13 @@ import {
   ShieldOff,
 } from '@lucide/vue'
 import { AuthScope } from '~/types/auth'
+import { openCodexEnrollment } from '~/composables/useCodexEnrollment'
 import { RuntimeFeatureFlag, type ThemePreference } from '~/types/app'
 import type { ApiErrorPayload } from '~/types/api'
 import {
-  CodexEnrollmentIntentState,
-  type CodexEnrollmentIntentIssuedDetail,
-} from '~/types/codex-enrollment'
-import {
   CodexHostCompatibilityState,
   CodexHostStatus,
+  CodexHostUpdateState,
   type CodexHost,
 } from '~/types/codex-host'
 import { CodexRealtimeConnectionStatus } from '~/types/codex-realtime'
@@ -335,7 +333,6 @@ import {
 
 enum DialogMode {
   Closed = 'closed',
-  Add = 'add',
   Rename = 'rename',
   Revoke = 'revoke',
 }
@@ -360,21 +357,17 @@ const realtimeStore = useCodexRealtimeStore()
 const devicesStore = useCodexDevicesStore()
 const dialogMode = ref(DialogMode.Closed)
 const selectedHost = ref<CodexHost | null>(null)
-const userCode = ref('')
 const displayName = ref('')
 const password = ref('')
 const revokeError = ref('')
 const renameError = ref('')
 const dialogSubmitting = ref(false)
-const connecting = ref(false)
 const connectError = ref('')
 const activatingHostId = ref<string | null>(null)
 const sessionStore = useCodexSessionStore()
 const notificationPermission = ref<CodexBrowserNotificationPermission>(
   readCodexBrowserNotificationPermission(),
 )
-const URI_HANDLER_NAVIGATION_DELAY_MS = 1_200
-let navigationTimer: ReturnType<typeof setTimeout> | null = null
 
 const activeHostCount = computed(
   () => devicesStore.hosts.filter((host) => host.connected).length,
@@ -441,11 +434,6 @@ const compatibilityTone = (
   return 'danger'
 }
 
-const openAddDialog = () => {
-  userCode.value = ''
-  dialogMode.value = DialogMode.Add
-}
-
 const requestNotificationPermission = async (): Promise<void> => {
   if (readCodexBrowserNotificationPermission() === 'default') {
     notificationPermission.value =
@@ -453,30 +441,6 @@ const requestNotificationPermission = async (): Promise<void> => {
   } else {
     notificationPermission.value =
       await refreshCodexBrowserNotificationPermission()
-  }
-}
-
-const connectComputer = async (): Promise<void> => {
-  connecting.value = true
-  connectError.value = ''
-  try {
-    const enrollment = await new CodexEnrollmentClient().create()
-    if (enrollment.detail.state !== CodexEnrollmentIntentState.Issued) {
-      throw new Error('设备注册意图状态无效。')
-    }
-    const detail = enrollment.detail as CodexEnrollmentIntentIssuedDetail
-    window.location.assign(detail.launch_uri)
-    navigationTimer = setTimeout(() => {
-      void navigateTo({
-        path: '/codex/verify-device',
-        query: { intent_id: enrollment.header.intent_id },
-      })
-    }, URI_HANDLER_NAVIGATION_DELAY_MS)
-  } catch (error) {
-    connectError.value =
-      error instanceof Error ? error.message : '无法启动本机 Agent。'
-  } finally {
-    connecting.value = false
   }
 }
 
@@ -502,13 +466,6 @@ const closeDialog = () => {
   password.value = ''
   renameError.value = ''
   revokeError.value = ''
-}
-
-const openVerification = async () => {
-  const code = userCode.value.trim().toUpperCase()
-  if (!code) return
-  closeDialog()
-  await navigateTo({ path: '/codex/verify-device', query: { user_code: code } })
 }
 
 const renameSelectedHost = async () => {
@@ -566,11 +523,11 @@ const activateComputer = async (host: CodexHost) => {
   }
 }
 
-onMounted(async () => {
-  await devicesStore.loadHosts()
-})
-
-onBeforeUnmount(() => {
-  if (navigationTimer !== null) clearTimeout(navigationTimer)
+onMounted(() => {
+  void devicesStore.loadHosts().catch(() => {
+    connectError.value = devicesStore.errorLabel()
+      ? ''
+      : '电脑列表读取失败，请稍后重试。'
+  })
 })
 </script>

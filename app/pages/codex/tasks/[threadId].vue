@@ -8,11 +8,9 @@
     >
       <CodexConversationHeader
         :active-turn="activeTurn"
-        :interrupting="interrupting"
         :compacting="compacting"
         :can-compact="canCompact"
         :can-operate="canOperate"
-        @interrupt="interrupt"
         @compact="compact"
         @open-context="openConversationContext"
       />
@@ -20,7 +18,7 @@
 
     <div
       v-if="pageState === CodexConversationPageState.Restoring"
-      class="grid min-h-0 place-items-center text-sm text-ink-muted"
+      class="row-span-full grid min-h-0 place-items-center text-sm text-ink-muted"
       aria-live="polite"
     >
       <span class="inline-flex items-center gap-2">
@@ -146,12 +144,20 @@
         v-model="draft"
         :active-turn="activeTurn"
         :submitting="submitting"
-        :disabled="composerDisabled"
-        :disabled-reason="composerDisabledReason"
+        :disabled="composerDisabled || interrupting"
+        :disabled-reason="interrupting ? '正在中断…' : composerDisabledReason"
         @before-height-change="captureTimelineAnchor"
         @height-change="restoreTimelineAnchor"
         @submit="send"
-      />
+      >
+        <template v-if="activeTurn && canOperate" #interrupt>
+          <CodexTurnActions
+            :interrupting="interrupting"
+            :disabled-reason="interruptBlockReason"
+            @interrupt="interrupt"
+          />
+        </template>
+      </CodexComposer>
     </footer>
   </section>
 </template>
@@ -174,6 +180,7 @@ import { CodexTurnPhase } from '~/types/codex-turn'
 import type { CodexTimelineScrollAnchor } from '~/types/codex-timeline-scroll'
 import { buildCodexApprovalsRoute, LOGIN_ROUTE } from '~/types/routes'
 import { getCodexTurnSubmissionBlockReason } from '~/stores/codex-session'
+import { getCodexRealtimeWriteBlockReason } from '~/utils/codex-realtime-write-guard'
 import { CodexContextView } from '~/stores/codex-ui'
 import {
   readCodexDraftSession,
@@ -290,6 +297,13 @@ const submissionBlockReason = computed(() =>
     sessionStore.selectedHost,
   ),
 )
+const interruptBlockReason = computed(() =>
+  getCodexRealtimeWriteBlockReason(
+    realtimeStore.status,
+    'interrupt',
+    sessionStore.selectedHost,
+  ),
+)
 const composerDisabled = computed(
   () =>
     hostUnavailable.value ||
@@ -315,8 +329,8 @@ const restoring = ref(true)
 const timeline = ref<{
   captureAnchor: () => CodexTimelineScrollAnchor | null
   onCommit: () => void
-  restoreAnchor: () => void
   restoreReadingAnchor: (anchor: CodexTimelineScrollAnchor) => Promise<void>
+  resumeFollowing: () => void
   visibleItemIds: () => string[]
 } | null>(null)
 const composer = ref<{ blurInput: () => void } | null>(null)
@@ -452,13 +466,18 @@ const pageState = computed(() => {
   return CodexConversationPageState.Ready
 })
 const send = async (message: string): Promise<void> => {
+  if (submitting.value || interrupting.value) return
+  const submittedThread = threadId.value
+  const submittedDraft = draft.value
   submitting.value = true
   waitingForTurnStart.value = !activeTurn.value
   pageError.value = ''
   try {
+    timeline.value?.resumeFollowing?.()
     await sessionStore.sendMessage(message)
-    uiStore.clearDraft(threadId.value)
-    // 仅在服务端受理后失焦，避免失败时意外收起 Android 软键盘。
+    if (threadId.value !== submittedThread || draft.value !== submittedDraft)
+      return
+    uiStore.clearDraft(submittedThread)
     composer.value?.blurInput()
   } catch (error) {
     waitingForTurnStart.value = false
@@ -504,12 +523,16 @@ const restoreContextReturnAnchor = async (): Promise<void> => {
 
 const restoreTimelineAnchor = (): void => {
   void nextTick(() => {
-    timeline.value?.restoreAnchor()
     timeline.value?.onCommit()
   })
 }
 
 const retryMessage = async (clientOperationId: string): Promise<void> => {
+  if (submitting.value || interrupting.value) return
+  if (composerDisabled.value) {
+    pageError.value = composerDisabledReason.value
+    return
+  }
   submitting.value = true
   pageError.value = ''
   try {
@@ -557,6 +580,13 @@ watch(draft, (value) => {
 })
 
 const interrupt = async (): Promise<void> => {
+  if (
+    interrupting.value ||
+    !canOperate.value ||
+    !activeTurn.value ||
+    interruptBlockReason.value
+  )
+    return
   interrupting.value = true
   waitingForTurnStart.value = false
   pageError.value = ''
