@@ -1,13 +1,13 @@
 <template>
   <label class="base-field grid min-w-0 gap-1.5" :for="selectId">
-    <span v-if="label" class="text-[0.8125rem] font-semibold text-ink">{{
+    <span v-if="label" class="text-[0.8125rem] font-medium text-ink">{{
       label
     }}</span>
     <span class="relative flex min-w-0">
       <select
         :id="selectId"
         v-model="model"
-        class="min-h-10 w-full min-w-0 cursor-pointer appearance-none rounded-md border border-line-strong bg-surface py-0 pr-10 pl-3 text-[0.9rem] text-ink shadow-[0_1px_2px_rgb(18_24_33/0.04)] transition-[border-color,box-shadow,background-color] outline-none hover:border-ink-muted/55 focus:border-primary focus:ring-[3px] focus:ring-primary/15 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-ink-muted disabled:shadow-none"
+        class="min-h-10 w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-line-strong/85 bg-surface py-0 pr-10 pl-3 text-[0.875rem] text-ink shadow-[0_1px_2px_rgb(16_24_40/0.03)] transition-[border-color,box-shadow,background-color] outline-none hover:border-line-strong focus:border-primary focus:ring-[3px] focus:ring-primary/12 disabled:cursor-not-allowed disabled:border-line disabled:bg-surface-muted disabled:text-ink-muted disabled:shadow-none"
         :name="name"
         :disabled="disabled"
         :aria-label="!label ? ariaLabel : undefined"
@@ -25,7 +25,7 @@
         aria-hidden="true"
       />
     </span>
-    <span v-if="hint" class="text-[0.8125rem] leading-normal text-ink-muted">
+    <span v-if="hint" class="text-xs leading-normal text-ink-muted">
       {{ hint }}
     </span>
   </label>

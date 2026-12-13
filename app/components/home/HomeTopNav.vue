@@ -1,6 +1,6 @@
 <template>
   <header
-    class="home-top-nav sticky top-0 z-30 border-b bg-elevated/92 px-4 backdrop-blur-xl transition-[border-color,box-shadow] duration-200 sm:px-6"
+    class="home-top-nav sticky top-0 z-30 border-b bg-elevated/88 px-4 backdrop-blur-xl transition-[border-color,box-shadow,background-color] duration-200 sm:px-6"
     :class="
       isScrolled ? 'border-line shadow-card' : 'border-transparent shadow-none'
     "
@@ -8,46 +8,101 @@
     <div
       class="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-4"
     >
-      <NuxtLink
-        class="flex min-w-0 items-center gap-3 no-underline"
-        :to="PUBLIC_HOME_ROUTE"
-      >
-        <span
-          class="grid size-9 flex-none place-items-center rounded-md bg-primary text-canvas shadow-[0_4px_12px_color-mix(in_srgb,var(--ui-primary)_24%,transparent)]"
-          aria-hidden="true"
+      <div class="flex min-w-0 items-center gap-6">
+        <NuxtLink
+          class="flex min-w-0 items-center gap-2.5 no-underline"
+          :to="PUBLIC_HOME_ROUTE"
         >
-          <PanelsTopLeft class="size-[1.125rem]" />
-        </span>
-        <span class="grid min-w-0">
           <span
-            class="overflow-hidden text-ellipsis whitespace-nowrap text-[0.9rem] font-bold text-ink"
+            class="grid size-8.5 flex-none place-items-center rounded-lg bg-primary text-canvas shadow-[0_3px_10px_color-mix(in_srgb,var(--ui-primary)_22%,transparent)]"
+            aria-hidden="true"
           >
-            {{ appName }}
+            <PanelsTopLeft class="size-4" />
           </span>
-          <span
-            class="overflow-hidden text-ellipsis whitespace-nowrap text-[0.7rem] font-medium text-ink-muted max-md:hidden"
-          >
-            Workspace
+          <span class="grid min-w-0">
+            <span
+              class="truncate text-[0.9rem] font-semibold tracking-tight text-ink"
+            >
+              {{ appName }}
+            </span>
+            <span
+              class="truncate text-[0.6875rem] leading-tight text-ink-muted max-sm:hidden"
+            >
+              Workspace Portal
+            </span>
           </span>
-        </span>
-      </NuxtLink>
+        </NuxtLink>
 
-      <div class="flex min-w-0 items-center justify-end">
-        <BaseButton
-          v-if="!authStore.isAuthenticated"
-          variant="secondary"
-          size="sm"
-          type="button"
-          title="登录"
-          @click="goToLogin"
+        <nav
+          v-if="portalLinks.length > 1"
+          class="hidden items-center gap-1 md:flex"
+          aria-label="门户导航"
         >
-          登录
-        </BaseButton>
+          <NuxtLink
+            v-for="link in portalLinks"
+            :key="link.to"
+            :to="link.to"
+            class="inline-flex h-8.5 items-center gap-1.5 rounded-lg px-3 text-[0.8125rem] font-medium no-underline transition-colors"
+            :class="
+              isLinkActive(link.to, link.exact)
+                ? 'bg-primary-soft text-ink'
+                : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+            "
+          >
+            <span>{{ link.label }}</span>
+          </NuxtLink>
+        </nav>
+      </div>
+
+      <div class="flex min-w-0 items-center justify-end gap-2.5">
+        <div
+          class="inline-flex items-center gap-0.5 rounded-lg border border-line bg-surface p-0.5 max-sm:hidden"
+          role="group"
+          aria-label="主题"
+        >
+          <BaseButton
+            v-for="theme in themeOptions"
+            :key="theme.value"
+            class="size-7.5 min-h-7.5 min-w-7.5"
+            icon
+            size="sm"
+            :variant="preference === theme.value ? 'primary' : 'ghost'"
+            :aria-label="theme.label"
+            :aria-pressed="preference === theme.value"
+            :title="theme.label"
+            @click="setTheme(theme.value)"
+          >
+            <component :is="theme.icon" class="size-3.5" aria-hidden="true" />
+          </BaseButton>
+        </div>
+
+        <template v-if="!authStore.isAuthenticated">
+          <NuxtLink
+            :to="REGISTER_ROUTE"
+            class="inline-flex h-8 items-center rounded-lg px-2.5 text-[0.8125rem] font-medium text-ink-muted no-underline transition-colors hover:bg-surface-muted hover:text-ink max-sm:hidden"
+          >
+            注册
+          </NuxtLink>
+          <BaseButton
+            variant="primary"
+            size="sm"
+            type="button"
+            title="登录"
+            @click="goToLogin"
+          >
+            登录
+          </BaseButton>
+        </template>
         <HomeTopNavUserMenu
           v-else
           :username="currentUsername"
+          :role-label="roleLabel"
+          :show-codex="canOpenCodex"
+          :show-admin="authStore.isAdmin"
           :logout-pending="logoutPending"
           @account="goToAccount"
+          @codex="goToCodex"
+          @admin="goToAdmin"
           @logout="logoutAndReturnHome"
         />
       </div>
@@ -56,13 +111,24 @@
 </template>
 
 <script setup lang="ts">
-import { PanelsTopLeft } from '@lucide/vue'
-import { ACCOUNT_ROUTE, LOGIN_ROUTE, PUBLIC_HOME_ROUTE } from '~/types/routes'
+import { Monitor, Moon, PanelsTopLeft, Sun } from '@lucide/vue'
+import type { ThemePreference } from '~/types/app'
+import { AuthScope } from '~/types/auth'
+import {
+  ACCOUNT_ROUTE,
+  ADMIN_ROUTE_PREFIX,
+  CODEX_TASKS_ROUTE,
+  LOGIN_ROUTE,
+  PUBLIC_HOME_ROUTE,
+  REGISTER_ROUTE,
+} from '~/types/routes'
 
 const HOME_NAV_SCROLL_THRESHOLD = 4
 
 const runtimeConfig = useRuntimeConfig()
 const authStore = useAuthStore()
+const route = useRoute()
+const { preference, setTheme } = useTheme()
 const isScrolled = ref(false)
 const logoutPending = ref(false)
 
@@ -72,6 +138,52 @@ const appName = computed(() => {
   return String(runtimeConfig.public.appName || 'Workspace')
 })
 const currentUsername = computed(() => authStore.principal?.username || 'User')
+const roleLabel = computed(() => (authStore.isAdmin ? '管理员' : '已认证成员'))
+const canOpenCodex = computed(
+  () =>
+    Boolean(runtimeConfig.public.codexFeatureEnabled) &&
+    authStore.isAuthenticated &&
+    authStore.canScope(AuthScope.CodexRead),
+)
+
+const portalLinks = computed(() => {
+  const items: Array<{ label: string; to: string; exact?: boolean }> = [
+    { label: '首页', to: PUBLIC_HOME_ROUTE, exact: true },
+  ]
+
+  if (!authStore.isAuthenticated) {
+    return items
+  }
+
+  if (canOpenCodex.value) {
+    items.push({ label: 'Codex Remote', to: CODEX_TASKS_ROUTE })
+  }
+
+  items.push({ label: '个人中心', to: ACCOUNT_ROUTE })
+
+  if (authStore.isAdmin) {
+    items.push({ label: '后台管理', to: ADMIN_ROUTE_PREFIX })
+  }
+
+  return items
+})
+
+const isLinkActive = (target: string, exact = false) => {
+  if (exact) {
+    return route.path === target
+  }
+  return route.path === target || route.path.startsWith(`${target}/`)
+}
+
+const themeOptions: Array<{
+  value: ThemePreference
+  label: string
+  icon: typeof Monitor
+}> = [
+  { value: 'system', label: '跟随系统主题', icon: Monitor },
+  { value: 'light', label: '浅色主题', icon: Sun },
+  { value: 'dark', label: '深色主题', icon: Moon },
+]
 
 const syncScrollState = () => {
   scrollFrame = 0
@@ -92,6 +204,14 @@ const goToLogin = async () => {
 
 const goToAccount = async () => {
   await navigateTo(ACCOUNT_ROUTE)
+}
+
+const goToCodex = async () => {
+  await navigateTo(CODEX_TASKS_ROUTE)
+}
+
+const goToAdmin = async () => {
+  await navigateTo(ADMIN_ROUTE_PREFIX)
 }
 
 const logoutAndReturnHome = async () => {

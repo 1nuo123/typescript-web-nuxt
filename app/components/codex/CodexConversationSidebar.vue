@@ -1,5 +1,6 @@
 <template>
   <aside
+    ref="sidebarRoot"
     class="codex-conversations flex min-h-0 min-w-0 flex-1 flex-col"
     aria-label="项目会话列表"
   >
@@ -95,19 +96,25 @@
         :description="actionError"
       />
       <AppSkeleton v-if="sessionStore.loading" class="h-36" />
-      <p
+      <div
         v-else-if="sessionStore.threads.length === 0"
-        class="m-0 px-3 py-10 text-center text-xs leading-5 text-ink-muted"
+        class="grid justify-items-center gap-2 px-3 py-10 text-center"
       >
-        {{
-          sessionStore.showArchivedThreads
-            ? '当前项目没有已归档会话。'
-            : '当前项目还没有会话。'
-        }}
-      </p>
+        <p class="m-0 text-xs leading-5 text-ink-muted">
+          {{ emptyStateMessage }}
+        </p>
+        <button
+          v-if="sessionStore.threadSearchTerm"
+          type="button"
+          class="rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-surface-muted"
+          @click="clearSearch"
+        >
+          清除搜索
+        </button>
+      </div>
       <div v-else class="grid gap-0.5">
         <article
-          v-for="thread in sessionStore.threads"
+          v-for="(thread, threadIndex) in sessionStore.threads"
           :key="thread.upstream_thread_id"
           :data-codex-thread-id="thread.upstream_thread_id"
           class="group relative grid min-w-0 grid-cols-[minmax(0,1fr)_2rem] rounded-md"
@@ -132,12 +139,16 @@
                 thread.display_name
               }}</span>
             </span>
-            <span class="truncate text-[0.6875rem] text-ink-muted">
+            <span class="truncate text-xs text-ink-muted">
               {{ statusLabel(thread.status) }} ·
               {{ relativeTime(thread.recency_at) }}
             </span>
           </NuxtLink>
-          <details class="relative self-center" @click.stop>
+          <details
+            class="relative self-center"
+            @toggle="handleMenuToggle"
+            @click.stop
+          >
             <summary
               class="grid size-8 list-none place-items-center rounded-md text-ink-muted opacity-0 hover:bg-elevated hover:text-ink group-hover:opacity-100 focus-visible:opacity-100"
               title="会话菜单"
@@ -146,18 +157,23 @@
               <Ellipsis class="size-4" aria-hidden="true" />
             </summary>
             <div
-              class="absolute top-8 right-0 z-40 grid w-36 rounded-md border border-line bg-elevated p-1 text-xs shadow-pop"
+              class="absolute right-0 z-40 grid w-36 rounded-md border border-line bg-elevated p-1 text-xs shadow-pop"
+              :class="
+                shouldFlipMenuUpward(threadIndex)
+                  ? 'bottom-8 top-auto'
+                  : 'top-8'
+              "
             >
               <button
                 type="button"
-                class="flex h-8 items-center gap-2 rounded px-2 text-left hover:bg-surface-muted"
-                @click="beginRename(thread)"
+                class="flex h-8.5 items-center gap-2 rounded px-2 text-left hover:bg-surface-muted"
+                @click="beginRename($event, thread)"
               >
                 <Pencil class="size-3.5" />重命名
               </button>
               <button
                 type="button"
-                class="flex h-8 items-center gap-2 rounded px-2 text-left hover:bg-surface-muted"
+                class="flex h-8.5 items-center gap-2 rounded px-2 text-left hover:bg-surface-muted"
                 :disabled="actionBusy"
                 @click="runThreadAction($event, () => toggleThreadPin(thread))"
               >
@@ -167,7 +183,7 @@
               </button>
               <button
                 type="button"
-                class="flex h-8 items-center gap-2 rounded px-2 text-left hover:bg-surface-muted"
+                class="flex h-8.5 items-center gap-2 rounded px-2 text-left hover:bg-surface-muted"
                 :disabled="actionBusy"
                 @click="runThreadAction($event, () => toggleArchive(thread))"
               >
@@ -217,13 +233,36 @@ const threadStatusLabels: Readonly<Record<CodexThreadStatus, string>> = {
   [CodexThreadStatus.Active]: '运行中',
   [CodexThreadStatus.Interrupted]: '已中断',
   [CodexThreadStatus.Failed]: '失败',
-  [CodexThreadStatus.Unknown]: '状态未知',
+  [CodexThreadStatus.Unknown]: '尚未同步',
   [CodexThreadStatus.Archived]: '已归档',
 }
 
 const sessionStore = useCodexSessionStore()
+const sidebarRoot = ref<HTMLElement | null>(null)
 const actionBusy = ref(false)
 const actionError = ref('')
+
+const closeAllMenus = (except?: HTMLDetailsElement | null) => {
+  const menus = sidebarRoot.value?.querySelectorAll('details[open]') ?? []
+  menus.forEach((menu) => {
+    if (menu !== except) {
+      ;(menu as HTMLDetailsElement).open = false
+    }
+  })
+}
+
+const handleMenuToggle = (event: Event) => {
+  const target = event.currentTarget as HTMLDetailsElement | null
+  if (target?.open) {
+    closeAllMenus(target)
+  }
+}
+
+const shouldFlipMenuUpward = (index: number) => {
+  const total = sessionStore.threads.length
+  return total >= 4 && index >= total - 2
+}
+
 const runThreadAction = async (event: Event, action: () => Promise<void>) => {
   if (actionBusy.value) return
   actionBusy.value = true
@@ -244,6 +283,16 @@ const searchTerm = ref(sessionStore.threadSearchTerm)
 const renamingThread = ref<CodexThread | null>(null)
 const threadListContainer = ref<HTMLElement | null>(null)
 const threadListAnchor = useCodexThreadListScrollAnchor(threadListContainer)
+
+const emptyStateMessage = computed(() => {
+  if (sessionStore.threadSearchTerm) {
+    return '没有匹配的会话。'
+  }
+  if (sessionStore.showArchivedThreads) {
+    return '当前项目没有已归档会话。'
+  }
+  return '当前项目还没有会话。'
+})
 
 const taskRouteFilters = () => ({
   searchTerm: sessionStore.threadSearchTerm || undefined,
@@ -318,6 +367,11 @@ const submitSearch = async (): Promise<void> => {
   )
 }
 
+const clearSearch = async (): Promise<void> => {
+  searchTerm.value = ''
+  await submitSearch()
+}
+
 const setArchived = async (archived: boolean): Promise<void> => {
   if (archived === sessionStore.showArchivedThreads) return
   await sessionStore.setArchivedThreadsVisible(archived)
@@ -343,7 +397,9 @@ const toggleWorkspacePin = async (): Promise<void> => {
   await sessionStore.updateWorkspacePin(workspace, !workspace.is_pinned)
 }
 
-const beginRename = (thread: CodexThread): void => {
+const beginRename = (event: Event, thread: CodexThread): void => {
+  const menu = (event.target as HTMLElement).closest('details')
+  if (menu) menu.open = false
   renamingThread.value = thread
 }
 
@@ -360,9 +416,23 @@ const toggleArchive = async (thread: CodexThread): Promise<void> => {
   else await sessionStore.archiveThread(thread)
 }
 
+const handleDocumentPointerDown = (event: PointerEvent) => {
+  const target = event.target as HTMLElement | null
+  const activeMenu = target?.closest('details')
+  closeAllMenus(activeMenu as HTMLDetailsElement | null)
+}
+
+const handleGlobalKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape') {
+    closeAllMenus()
+  }
+}
+
 onBeforeUnmount(closeRename)
 
 onMounted(() => {
+  document.addEventListener('pointerdown', handleDocumentPointerDown)
+  window.addEventListener('keydown', handleGlobalKeydown)
   void nextTick(() => {
     const container = threadListContainer.value
     if (!container) return
@@ -372,6 +442,8 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', handleDocumentPointerDown)
+  window.removeEventListener('keydown', handleGlobalKeydown)
   if (threadListContainer.value) {
     uiStore.setThreadListScrollPosition(
       threadListRouteKey.value,

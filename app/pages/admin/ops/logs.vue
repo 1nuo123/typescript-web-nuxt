@@ -1,35 +1,58 @@
 <template>
   <PageContainer
-    eyebrow="运维"
+    eyebrow="运维控制面"
     title="日志查询"
-    description="运行日志与安全事件都通过后端 admin_log 契约读取。"
+    description="统一检索系统结构化运行日志与安全防护审计事件，支持按级别、事件分类及链路标识追踪。"
   >
     <AppAlert
-      v-if="message"
+      v-if="message && messageVariant !== 'info'"
       :variant="messageVariant"
       title="日志查询"
       :description="message"
     />
 
     <AdminCard title="运行日志">
-      <AdminToolbar>
+      <template #headerActions>
+        <BaseBadge tone="neutral">{{ records.length }} 条日志</BaseBadge>
+      </template>
+
+      <form class="admin-toolbar" @submit.prevent="loadLogs">
         <BaseSelect v-model="level" label="级别" :options="LOG_LEVEL_OPTIONS" />
         <BaseSelect
           v-model="eventKind"
           label="事件类型"
           :options="LOG_EVENT_KIND_OPTIONS"
         />
-        <BaseInput v-model="requestId" label="request_id" />
-        <BaseInput v-model="traceId" label="trace_id" />
-        <BaseButton :loading="loading" @click="loadLogs">查询日志</BaseButton>
+        <BaseInput
+          v-model="requestId"
+          label="request_id"
+          placeholder="请求链路 ID"
+        />
+        <BaseInput
+          v-model="traceId"
+          label="trace_id"
+          placeholder="分布式追踪 ID"
+        />
+        <BaseButton type="submit" :loading="loading">查询日志</BaseButton>
         <BaseButton
+          type="button"
           variant="secondary"
           :loading="loading"
           @click="loadSecurityEvents"
         >
           查询安全事件
         </BaseButton>
-      </AdminToolbar>
+        <BaseButton
+          v-if="level || eventKind || requestId || traceId"
+          type="button"
+          variant="ghost"
+          :disabled="loading"
+          @click="resetFilters"
+        >
+          重置
+        </BaseButton>
+      </form>
+
       <AdminTable>
         <thead>
           <tr>
@@ -42,26 +65,44 @@
         </thead>
         <tbody>
           <tr v-for="record in records" :key="record.event_id">
-            <td>{{ record.occurred_at }}</td>
+            <td
+              class="whitespace-nowrap text-xs text-ink-muted tabular-nums"
+              :title="record.occurred_at"
+            >
+              {{ formatDateTime(record.occurred_at) }}
+            </td>
             <td>
               <BaseBadge :tone="logLevelTone(record.level)">
                 {{ record.level }}
               </BaseBadge>
             </td>
-            <td>{{ record.event_kind }}</td>
-            <td>{{ record.message }}</td>
-            <td class="font-mono text-xs break-words">
+            <td class="font-mono text-xs">{{ record.event_kind }}</td>
+            <td class="max-w-lg text-[0.8125rem] leading-relaxed break-words">
+              {{ record.message }}
+            </td>
+            <td class="font-mono text-xs break-words text-ink-muted">
               {{ record.trace_id || '无' }}
             </td>
           </tr>
           <tr v-if="!records.length">
-            <td colspan="5">暂无日志记录</td>
+            <td colspan="5" class="!py-10 !text-center text-sm text-ink-muted">
+              {{ loading ? '正在读取运行日志…' : '暂无日志记录' }}
+            </td>
           </tr>
         </tbody>
       </AdminTable>
     </AdminCard>
 
-    <AdminCard title="安全事件">
+    <AdminCard
+      title="安全事件"
+      description="展示触发安全策略、访问限流或异常拦截的结构化事件记录。"
+    >
+      <template #headerActions>
+        <BaseBadge tone="neutral"
+          >{{ securityEvents.length }} 条安全事件</BaseBadge
+        >
+      </template>
+
       <AdminTable>
         <thead>
           <tr>
@@ -74,16 +115,35 @@
         </thead>
         <tbody>
           <tr v-for="event in securityEvents" :key="event.event_id">
-            <td>{{ event.occurred_at }}</td>
-            <td>{{ event.security_event.header.event_type }}</td>
-            <td>{{ event.security_event.header.severity }}</td>
-            <td>{{ event.security_event.header.decision }}</td>
-            <td class="font-mono text-xs break-words">
+            <td
+              class="whitespace-nowrap text-xs text-ink-muted tabular-nums"
+              :title="event.occurred_at"
+            >
+              {{ formatDateTime(event.occurred_at) }}
+            </td>
+            <td class="font-mono text-xs font-medium text-ink">
+              {{ event.security_event.header.event_type }}
+            </td>
+            <td>
+              <BaseBadge tone="warning">
+                {{ event.security_event.header.severity }}
+              </BaseBadge>
+            </td>
+            <td class="font-mono text-xs">
+              {{ event.security_event.header.decision }}
+            </td>
+            <td class="font-mono text-xs break-words text-ink-muted">
               {{ event.security_event.header.ip_digest || '无' }}
             </td>
           </tr>
           <tr v-if="!securityEvents.length">
-            <td colspan="5">暂无安全事件</td>
+            <td colspan="5" class="!py-8 !text-center text-sm text-ink-muted">
+              {{
+                loading
+                  ? '正在读取安全事件…'
+                  : '暂无安全事件（可点击上方「查询安全事件」加载）'
+              }}
+            </td>
           </tr>
         </tbody>
       </AdminTable>
@@ -132,6 +192,12 @@ const loading = ref(false)
 const message = ref('')
 const messageVariant = ref<'info' | 'success' | 'warning' | 'danger'>('info')
 
+const formatDateTime = (iso: string) => {
+  const parsed = Date.parse(iso)
+  if (Number.isNaN(parsed)) return iso
+  return new Date(parsed).toLocaleString('zh-CN', { hour12: false })
+}
+
 const logLevelTone = (recordLevel: LogLevel) => {
   if (recordLevel === LogLevel.Error || recordLevel === LogLevel.Critical) {
     return 'danger'
@@ -169,6 +235,14 @@ const loadLogs = async () => {
   } finally {
     loading.value = false
   }
+}
+
+const resetFilters = async () => {
+  level.value = ''
+  eventKind.value = ''
+  requestId.value = ''
+  traceId.value = ''
+  await loadLogs()
 }
 
 const loadSecurityEvents = async () => {

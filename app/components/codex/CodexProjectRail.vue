@@ -3,7 +3,7 @@
     class="codex-navigation flex min-h-0 min-w-0 flex-col"
     aria-label="Codex 项目导航"
   >
-    <header class="codex-brand flex h-16 shrink-0 items-center gap-2.5 px-4">
+    <header class="codex-brand flex h-16 shrink-0 items-center gap-2 px-4">
       <span
         class="grid size-8 shrink-0 place-items-center rounded-md bg-primary text-canvas"
       >
@@ -12,20 +12,31 @@
       <strong class="min-w-0 truncate text-sm tracking-tight"
         >Codex <span class="font-normal text-ink-muted">Remote</span></strong
       >
-      <NuxtLink
-        :to="CODEX_APPROVALS_ROUTE"
-        class="relative ml-auto grid size-8 shrink-0 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted hover:text-ink"
-        title="审批通知"
-        aria-label="审批通知"
-      >
-        <Bell class="size-4" aria-hidden="true" />
-        <span
-          v-if="approvalsStore.pending.length"
-          class="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-warning px-1 text-[0.5625rem] font-bold leading-4 text-white"
+
+      <div class="ml-auto flex shrink-0 items-center gap-0.5">
+        <NuxtLink
+          :to="PUBLIC_HOME_ROUTE"
+          class="grid size-8 shrink-0 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted hover:text-ink"
+          title="返回首页工作台"
+          aria-label="返回首页工作台"
         >
-          {{ approvalsStore.pending.length }}
-        </span>
-      </NuxtLink>
+          <Home class="size-4" aria-hidden="true" />
+        </NuxtLink>
+        <NuxtLink
+          :to="CODEX_APPROVALS_ROUTE"
+          class="relative grid size-8 shrink-0 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted hover:text-ink"
+          title="审批通知"
+          aria-label="审批通知"
+        >
+          <Bell class="size-4" aria-hidden="true" />
+          <span
+            v-if="approvalsStore.pending.length"
+            class="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-warning px-1 text-[0.5625rem] font-bold leading-4 text-white"
+          >
+            {{ approvalsStore.pending.length }}
+          </span>
+        </NuxtLink>
+      </div>
     </header>
 
     <div class="grid shrink-0 gap-2 px-3 pb-2">
@@ -71,11 +82,18 @@
     </div>
 
     <div class="codex-projects min-h-0 shrink-0 overflow-y-auto px-3 py-2">
-      <p
-        class="m-0 px-2 pb-1.5 text-[0.6875rem] font-semibold text-ink-muted uppercase"
-      >
-        项目
-      </p>
+      <div class="flex items-center justify-between gap-2 px-2 pb-1.5">
+        <p class="m-0 text-[0.6875rem] font-semibold text-ink-muted uppercase">
+          项目
+        </p>
+        <NuxtLink
+          :to="CODEX_PROJECTS_ROUTE"
+          class="px-1.5 py-0.5 text-[0.6875rem] font-medium text-ink-muted no-underline hover:bg-surface-muted hover:text-ink"
+          title="项目管理"
+        >
+          管理
+        </NuxtLink>
+      </div>
       <div class="grid gap-0.5">
         <div
           v-for="workspace in enabledWorkspaces"
@@ -157,6 +175,7 @@ import {
   Bell,
   ChevronDown,
   Folder,
+  Home,
   Monitor,
   Pin,
   PinOff,
@@ -169,7 +188,9 @@ import { AuthScope } from '~/types/auth'
 import { CodexHostStatus } from '~/types/codex-host'
 import {
   CODEX_APPROVALS_ROUTE,
+  CODEX_PROJECTS_ROUTE,
   CODEX_SETTINGS_ROUTE,
+  PUBLIC_HOME_ROUTE,
   buildCodexTaskRoute,
   buildCodexTasksRoute,
 } from '~/types/routes'

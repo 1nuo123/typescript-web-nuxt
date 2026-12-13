@@ -3,13 +3,14 @@
     eyebrow="账号中心"
     title="登录"
     title-id="login-title"
-    description="登录后会回到原先访问的页面。"
+    description="验证身份凭证，登录后将自动前往你原先访问的工作区。"
   >
-    <form class="grid gap-3" @submit.prevent="submitLogin">
+    <form class="grid gap-4" @submit.prevent="submitLogin">
       <BaseInput
         v-model="username"
         label="用户名"
         name="username"
+        placeholder="请输入账号用户名"
         autocomplete="username"
         :disabled="authStore.status === AuthSessionStatus.LoginPending"
       />
@@ -18,6 +19,7 @@
         label="密码"
         name="password"
         type="password"
+        placeholder="请输入登录密码"
         autocomplete="current-password"
         :disabled="authStore.status === AuthSessionStatus.LoginPending"
       />
@@ -27,21 +29,35 @@
         title="登录失败"
         :description="errorMessage"
       />
-      <div
-        class="grid grid-cols-[minmax(9rem,1fr)_auto_auto] items-center gap-2 max-sm:grid-cols-1 max-sm:[&_button]:w-full"
-      >
+
+      <div class="grid gap-3 pt-1">
         <BaseButton
+          class="w-full"
+          size="lg"
           type="submit"
           :loading="authStore.status === AuthSessionStatus.LoginPending"
         >
           登录
         </BaseButton>
-        <BaseButton variant="ghost" @click="navigateTo(REGISTER_ROUTE)"
-          >注册</BaseButton
+
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"
         >
-        <BaseButton variant="ghost" @click="navigateTo(PUBLIC_HOME_ROUTE)"
-          >返回首页</BaseButton
-        >
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            @click="navigateTo(REGISTER_ROUTE)"
+          >
+            注册
+          </BaseButton>
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            @click="navigateTo(PUBLIC_HOME_ROUTE)"
+          >
+            返回首页
+          </BaseButton>
+        </div>
       </div>
     </form>
   </AuthPanel>

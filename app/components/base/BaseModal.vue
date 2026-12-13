@@ -18,25 +18,25 @@
         @keydown.tab="handleTab"
       >
         <button
-          class="base-modal__backdrop absolute inset-0 border-0 bg-[rgb(20_24_31/0.58)]"
+          class="base-modal__backdrop absolute inset-0 border-0 bg-[rgb(15_18_24/0.52)] backdrop-blur-xs"
           type="button"
           aria-label="关闭弹窗"
           @click="$emit('close')"
         />
         <section
           ref="panelElement"
-          class="relative grid max-h-[min(42rem,calc(100vh-2rem))] overflow-hidden rounded-xl border border-line bg-surface shadow-pop"
+          class="relative grid max-h-[min(42rem,calc(100vh-2rem))] overflow-hidden rounded-2xl border border-line bg-elevated shadow-pop"
           :class="panelSizeClasses[size]"
           tabindex="-1"
         >
           <header
-            class="flex items-start justify-between gap-4 border-b border-line p-5"
+            class="flex items-start justify-between gap-4 border-b border-line px-5 py-4"
           >
             <div>
               <h2
                 v-if="title"
                 :id="titleId"
-                class="m-0 text-base font-extrabold leading-snug"
+                class="m-0 text-base font-semibold tracking-tight text-ink"
               >
                 {{ title }}
               </h2>
@@ -64,7 +64,7 @@
           </div>
           <footer
             v-if="$slots.footer"
-            class="flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface-muted/45 p-5"
+            class="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surface-muted/40 px-5 py-4"
           >
             <slot name="footer" />
           </footer>

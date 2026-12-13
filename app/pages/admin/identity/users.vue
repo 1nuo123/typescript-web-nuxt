@@ -2,8 +2,20 @@
   <PageContainer
     eyebrow="身份管理"
     title="管理员用户"
-    description="用户列表、角色与直接 scope、启停及密码重置按后端身份接口闭环。"
+    description="管理后台账号生命周期、角色绑定、直接 Scope 授权以及启停与密码重置。"
   >
+    <template #actions>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        :loading="loading"
+        @click="loadUsers"
+      >
+        <RefreshCw class="size-3.5" aria-hidden="true" />
+        <span>刷新列表</span>
+      </BaseButton>
+    </template>
+
     <AppAlert
       v-if="message"
       :variant="messageVariant"
@@ -11,28 +23,75 @@
       :description="message"
     />
 
-    <AdminCard title="查询">
-      <AdminToolbar>
-        <BaseInput v-model="keyword" label="关键字" />
-        <BaseSelect
-          v-model="activeFilter"
-          label="启用状态"
-          :options="STATUS_FILTER_OPTIONS"
-        />
-        <BaseButton :loading="loading" @click="searchUsers">查询</BaseButton>
-      </AdminToolbar>
-    </AdminCard>
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-12">
+      <AdminCard
+        :span="canManage ? 6 : 12"
+        title="查询过滤"
+        description="按用户名关键字与启用状态检索用户记录。"
+      >
+        <form class="admin-toolbar" @submit.prevent="searchUsers">
+          <BaseInput
+            v-model="keyword"
+            label="关键字"
+            placeholder="搜索用户名或主体"
+          />
+          <BaseSelect
+            v-model="activeFilter"
+            label="启用状态"
+            :options="STATUS_FILTER_OPTIONS"
+          />
+          <BaseButton type="submit" :loading="loading">查询</BaseButton>
+          <BaseButton
+            v-if="keyword || activeFilter"
+            type="button"
+            variant="ghost"
+            :disabled="loading"
+            @click="resetSearch"
+          >
+            重置
+          </BaseButton>
+        </form>
+      </AdminCard>
 
-    <AdminCard v-if="canManage" title="创建用户">
-      <AdminToolbar>
-        <BaseInput v-model="createUsername" label="用户名" />
-        <BaseInput v-model="createPassword" label="密码" type="password" />
-        <BaseInput v-model="createRoleKeys" label="角色 keys" hint="逗号分隔" />
-        <BaseButton :loading="saving" @click="createUser">创建</BaseButton>
-      </AdminToolbar>
-    </AdminCard>
+      <AdminCard
+        v-if="canManage"
+        :span="6"
+        title="创建用户"
+        description="新建管理员或受控账号，并可同时绑定初始角色。"
+      >
+        <form class="admin-toolbar" @submit.prevent="createUser">
+          <BaseInput
+            v-model="createUsername"
+            label="用户名"
+            placeholder="小写字母/数字组合"
+          />
+          <BaseInput
+            v-model="createPassword"
+            label="密码"
+            type="password"
+            placeholder="至少 12 位密码"
+          />
+          <BaseInput
+            v-model="createRoleKeys"
+            label="角色 keys"
+            placeholder="例如：admin"
+            hint="逗号分隔"
+          />
+          <BaseButton type="submit" :loading="saving">创建</BaseButton>
+        </form>
+      </AdminCard>
+    </div>
 
     <AdminCard title="用户列表">
+      <template #headerActions>
+        <div class="flex flex-wrap items-center gap-2">
+          <BaseBadge tone="neutral">共 {{ total }} 位用户</BaseBadge>
+          <span v-if="canManage" class="text-xs text-ink-muted">
+            点击「选择」在下方展开用户维护工作区
+          </span>
+        </div>
+      </template>
+
       <AdminTable>
         <thead>
           <tr>
@@ -46,9 +105,17 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="user in users" :key="user.subject_id">
-            <td>{{ user.username }}</td>
-            <td class="font-mono text-xs break-words">
+          <tr
+            v-for="user in users"
+            :key="user.subject_id"
+            :class="
+              selectedUser?.subject_id === user.subject_id
+                ? 'bg-accent-soft/55'
+                : ''
+            "
+          >
+            <td class="font-semibold text-ink">{{ user.username }}</td>
+            <td class="font-mono text-xs break-words text-ink-muted">
               {{ user.subject_id }}
             </td>
             <td>
@@ -56,14 +123,76 @@
                 {{ user.is_active ? '启用' : '停用' }}
               </BaseBadge>
             </td>
-            <td>{{ user.role_keys.join(', ') || '无' }}</td>
-            <td>{{ user.direct_scope_codes.join(', ') || '无' }}</td>
-            <td>{{ user.effective_scope_codes.join(', ') || '无' }}</td>
             <td>
-              <div class="flex flex-wrap gap-2">
+              <div v-if="user.role_keys.length" class="flex flex-wrap gap-1">
+                <template v-for="(role, idx) in user.role_keys" :key="role">
+                  <span
+                    class="inline-flex items-center rounded-md border border-line bg-surface-muted px-2 py-0.5 font-mono text-xs text-ink"
+                  >
+                    {{ role }}
+                  </span>
+                  <span v-if="idx < user.role_keys.length - 1" class="sr-only"
+                    >,
+                  </span>
+                </template>
+              </div>
+              <span v-else class="text-xs text-ink-muted">无</span>
+            </td>
+            <td>
+              <div
+                v-if="user.direct_scope_codes.length"
+                class="flex flex-wrap gap-1"
+              >
+                <template
+                  v-for="(code, idx) in user.direct_scope_codes"
+                  :key="code"
+                >
+                  <span
+                    class="inline-flex items-center rounded-md border border-accent/20 bg-accent-soft/75 px-2 py-0.5 font-mono text-xs text-accent"
+                  >
+                    {{ code }}
+                  </span>
+                  <span
+                    v-if="idx < user.direct_scope_codes.length - 1"
+                    class="sr-only"
+                    >,
+                  </span>
+                </template>
+              </div>
+              <span v-else class="text-xs text-ink-muted">无</span>
+            </td>
+            <td>
+              <div
+                v-if="user.effective_scope_codes.length"
+                class="flex flex-wrap gap-1"
+              >
+                <template
+                  v-for="(code, idx) in user.effective_scope_codes"
+                  :key="code"
+                >
+                  <span
+                    class="inline-flex items-center rounded-md border border-line bg-surface-muted/75 px-2 py-0.5 font-mono text-xs text-ink"
+                  >
+                    {{ code }}
+                  </span>
+                  <span
+                    v-if="idx < user.effective_scope_codes.length - 1"
+                    class="sr-only"
+                    >,
+                  </span>
+                </template>
+              </div>
+              <span v-else class="text-xs text-ink-muted">无</span>
+            </td>
+            <td>
+              <div class="flex flex-wrap gap-1.5">
                 <BaseButton
                   size="sm"
-                  variant="secondary"
+                  :variant="
+                    selectedUser?.subject_id === user.subject_id
+                      ? 'primary'
+                      : 'secondary'
+                  "
                   @click="selectUser(user)"
                 >
                   选择
@@ -88,7 +217,9 @@
             </td>
           </tr>
           <tr v-if="!users.length">
-            <td colspan="7">暂无用户记录</td>
+            <td colspan="7" class="!py-10 !text-center text-sm text-ink-muted">
+              {{ loading ? '正在读取用户列表…' : '暂无用户记录' }}
+            </td>
           </tr>
         </tbody>
       </AdminTable>
@@ -101,60 +232,166 @@
       />
     </AdminCard>
 
-    <AdminCard
+    <div
       v-if="selectedUser && canManage"
-      :title="`维护用户：${selectedUser.username}`"
+      ref="maintenanceSection"
+      class="scroll-mt-20"
     >
-      <AdminToolbar>
-        <BaseInput v-model="editUsername" label="新用户名" />
-        <BaseButton :loading="saving" @click="updateUser"
-          >更新用户名</BaseButton
-        >
-        <BaseInput
-          v-model="resetPasswordValue"
-          label="新密码"
-          type="password"
-        />
-        <BaseButton :loading="saving" @click="resetPassword"
-          >重置密码</BaseButton
-        >
-        <BaseInput
-          v-model="statusReason"
-          label="启停原因"
-          hint="停用为必填,1~256 字符"
-        />
-      </AdminToolbar>
-      <AdminToolbar>
-        <BaseInput v-model="editRoleKeys" label="角色 keys" hint="逗号分隔" />
-        <BaseInput
-          v-model="roleReplaceConfirmation"
-          label="高危确认短语"
-          :hint="`角色替换属高危授权变更,须输入 ${ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE}`"
-        />
-        <BaseButton :loading="saving" @click="replaceRoles"
-          >替换角色</BaseButton
-        >
-      </AdminToolbar>
-      <AdminToolbar>
-        <BaseInput
-          v-model="editScopeCodes"
-          label="直接 scopes"
-          hint="逗号分隔；最终 scopes 同时包含角色授权"
-        />
-        <BaseInput
-          v-model="scopeReplaceConfirmation"
-          label="高危确认短语"
-          :hint="`直接 scope 替换属高危授权变更,须输入 ${ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE}`"
-        />
-        <BaseButton :loading="saving" @click="replaceScopes"
-          >替换直接 scopes</BaseButton
-        >
-      </AdminToolbar>
-    </AdminCard>
+      <AdminCard
+        :title="`维护用户：${selectedUser.username}`"
+        description="按分区执行基础资料修改、密码重置及高危角色与直接 Scope 授权替换。"
+      >
+        <template #headerActions>
+          <code
+            class="rounded-md border border-line bg-surface-muted px-2 py-1 font-mono text-xs text-ink-muted"
+          >
+            {{ selectedUser.subject_id }}
+          </code>
+          <BaseBadge :tone="selectedUser.is_active ? 'success' : 'danger'">
+            {{ selectedUser.is_active ? '启用中' : '已停用' }}
+          </BaseBadge>
+          <BaseButton size="sm" variant="ghost" @click="selectedUser = null">
+            收起
+          </BaseButton>
+        </template>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div
+            class="grid content-start gap-3 rounded-xl border border-line bg-surface-muted/35 p-4"
+          >
+            <h3
+              class="m-0 text-xs font-semibold tracking-wide uppercase text-ink-muted"
+            >
+              用户名变更
+            </h3>
+            <BaseInput v-model="editUsername" label="新用户名" />
+            <div>
+              <BaseButton size="sm" :loading="saving" @click="updateUser">
+                更新用户名
+              </BaseButton>
+            </div>
+          </div>
+
+          <div
+            class="grid content-start gap-3 rounded-xl border border-line bg-surface-muted/35 p-4"
+          >
+            <h3
+              class="m-0 text-xs font-semibold tracking-wide uppercase text-ink-muted"
+            >
+              凭据重置
+            </h3>
+            <BaseInput
+              v-model="resetPasswordValue"
+              label="新密码"
+              type="password"
+              placeholder="输入至少 12 位新密码"
+            />
+            <div>
+              <BaseButton
+                size="sm"
+                variant="secondary"
+                :loading="saving"
+                @click="resetPassword"
+              >
+                重置密码
+              </BaseButton>
+            </div>
+          </div>
+
+          <div
+            class="grid content-start gap-3 rounded-xl border border-line bg-surface-muted/35 p-4"
+          >
+            <h3
+              class="m-0 text-xs font-semibold tracking-wide uppercase text-ink-muted"
+            >
+              状态变更审计原因
+            </h3>
+            <BaseInput
+              v-model="statusReason"
+              label="启停原因"
+              hint="停用或启用用户时随审计记录上报（1~256 字符）"
+            />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div
+            class="grid content-start gap-3.5 rounded-xl border border-warning/25 bg-warning-soft/20 p-4"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="m-0 text-sm font-semibold text-ink">角色授权替换</h3>
+              <button
+                type="button"
+                class="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[0.7rem] text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+                title="点击自动填入确认短语"
+                @click="
+                  roleReplaceConfirmation =
+                    ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE
+                "
+              >
+                填入 {{ ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE }}
+              </button>
+            </div>
+            <BaseInput
+              v-model="editRoleKeys"
+              label="角色 keys"
+              hint="逗号分隔"
+            />
+            <BaseInput
+              v-model="roleReplaceConfirmation"
+              label="高危确认短语"
+              :hint="`角色替换属高危授权变更,须输入 ${ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE}`"
+            />
+            <div>
+              <BaseButton size="sm" :loading="saving" @click="replaceRoles">
+                替换角色
+              </BaseButton>
+            </div>
+          </div>
+
+          <div
+            class="grid content-start gap-3.5 rounded-xl border border-warning/25 bg-warning-soft/20 p-4"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="m-0 text-sm font-semibold text-ink">
+                直接 Scopes 授权替换
+              </h3>
+              <button
+                type="button"
+                class="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[0.7rem] text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+                title="点击自动填入确认短语"
+                @click="
+                  scopeReplaceConfirmation =
+                    ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE
+                "
+              >
+                填入 {{ ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE }}
+              </button>
+            </div>
+            <BaseInput
+              v-model="editScopeCodes"
+              label="直接 scopes"
+              hint="逗号分隔；最终 scopes 同时包含角色授权"
+            />
+            <BaseInput
+              v-model="scopeReplaceConfirmation"
+              label="高危确认短语"
+              :hint="`直接 scope 替换属高危授权变更,须输入 ${ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE}`"
+            />
+            <div>
+              <BaseButton size="sm" :loading="saving" @click="replaceScopes">
+                替换直接 scopes
+              </BaseButton>
+            </div>
+          </div>
+        </div>
+      </AdminCard>
+    </div>
   </PageContainer>
 </template>
 
 <script setup lang="ts">
+import { RefreshCw } from '@lucide/vue'
 import type { AdminUserPayload } from '~/types/admin-identity'
 import {
   ADMIN_IDENTITY_DEFAULT_PAGE_SIZE,
@@ -186,6 +423,7 @@ const authStore = useAuthStore()
 const client = createAdminIdentityClient()
 const users = ref<AdminUserPayload[]>([])
 const selectedUser = ref<AdminUserPayload | null>(null)
+const maintenanceSection = ref<HTMLElement | null>(null)
 const keyword = ref('')
 const activeFilter = ref('')
 const createUsername = ref('')
@@ -265,6 +503,13 @@ const searchUsers = async () => {
   await loadUsers()
 }
 
+const resetSearch = async () => {
+  keyword.value = ''
+  activeFilter.value = ''
+  offset.value = 0
+  await loadUsers()
+}
+
 const changePage = async (nextOffset: number) => {
   offset.value = nextOffset
   await loadUsers()
@@ -300,6 +545,12 @@ const selectUser = (user: AdminUserPayload) => {
   roleReplaceConfirmation.value = ''
   scopeReplaceConfirmation.value = ''
   resetPasswordValue.value = ''
+  void nextTick(() => {
+    maintenanceSection.value?.scrollIntoView?.({
+      behavior: 'smooth',
+      block: 'nearest',
+    })
+  })
 }
 
 const updateUser = async () => {

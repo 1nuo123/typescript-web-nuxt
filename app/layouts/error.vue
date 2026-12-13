@@ -1,5 +1,7 @@
 <template>
-  <main class="grid min-h-screen items-center p-4">
+  <main
+    class="portal-ambient grid min-h-screen place-items-center bg-canvas p-4 text-ink"
+  >
     <slot />
   </main>
 </template>

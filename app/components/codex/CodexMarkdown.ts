@@ -23,7 +23,7 @@ import {
   ClientPerformanceMetric,
   ClientPerformanceObservation,
 } from '~/types/app'
-import { Copy, WrapText } from '@lucide/vue'
+import { Check, Copy, WrapText } from '@lucide/vue'
 
 const SAFE_CONTAINER_TAGS = new Set([
   'p',
@@ -34,13 +34,21 @@ const SAFE_CONTAINER_TAGS = new Set([
   'em',
   'strong',
   's',
+  'thead',
+  'tbody',
+  'tr',
 ])
 
+const SAFE_HEADING_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+const SAFE_TABLE_CELL_TAGS = new Set(['th', 'td'])
+const SAFE_TEXT_ALIGN_PATTERN = /^text-align:\s*(left|center|right)\s*;?$/i
+
 interface CodexMarkdownRenderOptions {
+  copiedKey: string | null
   copySource: string | null
   streaming: boolean
   wrappedCodeBlockIndexes: ReadonlySet<number>
-  onCopyCodeBlock: (source: string) => void
+  onCopyText: (source: string, key: string) => void
   onToggleCodeBlockWrap: (index: number) => void
 }
 
@@ -175,11 +183,6 @@ const CodexHighlightedCode = defineComponent({
   },
 })
 
-const copyCodexMarkdownText = (source: string): void => {
-  // Clipboard 权限被拒绝时不升级为错误状态，正文仍只停留在当前渲染树和系统剪贴板。
-  void navigator.clipboard?.writeText(source).catch(() => undefined)
-}
-
 const findClosingToken = (
   tokens: readonly Token[],
   openingIndex: number,
@@ -195,6 +198,15 @@ const findClosingToken = (
     if (depth === 0) return index
   }
   return tokens.length
+}
+
+const resolveSafeTableCellStyle = (
+  token: Token,
+): Record<string, string> | undefined => {
+  const rawStyle = String(token.attrGet('style') ?? '').trim()
+  const match = SAFE_TEXT_ALIGN_PATTERN.exec(rawStyle)
+  if (!match?.[1]) return undefined
+  return { textAlign: match[1].toLowerCase() }
 }
 
 const renderTokenSequence = (
@@ -223,6 +235,8 @@ const renderTokenSequence = (
     }
     if (token.type === 'fence' || token.type === 'code_block') {
       const codeBlockIndex = index
+      const copyKey = `code-${codeBlockIndex}`
+      const isCopied = options.copiedKey === copyKey
       const isWrapped = options.wrappedCodeBlockIndexes.has(codeBlockIndex)
       nodes.push(
         h('section', { class: 'codex-markdown-code-block' }, [
@@ -235,13 +249,18 @@ const renderTokenSequence = (
             h(
               'button',
               {
-                'aria-label': '复制代码',
+                'aria-label': isCopied ? '已复制代码' : '复制代码',
                 class: 'codex-markdown-code-action',
-                title: '复制代码',
+                title: isCopied ? '已复制' : '复制代码',
                 type: 'button',
-                onClick: () => options.onCopyCodeBlock(token.content),
+                onClick: () => options.onCopyText(token.content, copyKey),
               },
-              [h(Copy, { 'aria-hidden': 'true', class: 'size-3.5' })],
+              [
+                h(isCopied ? Check : Copy, {
+                  'aria-hidden': 'true',
+                  class: ['size-3.5', isCopied ? 'text-success' : ''],
+                }),
+              ],
             ),
             h(
               'button',
@@ -306,7 +325,32 @@ const renderTokenSequence = (
           : h('span', children),
       )
     } else if (token.type === 'heading_open') {
-      nodes.push(h('strong', { class: 'codex-markdown-heading' }, children))
+      const headingTag = SAFE_HEADING_TAGS.has(token.tag) ? token.tag : 'h3'
+      const levelClass =
+        headingTag === 'h1'
+          ? 'codex-markdown-heading--h1'
+          : headingTag === 'h2'
+            ? 'codex-markdown-heading--h2'
+            : headingTag === 'h3'
+              ? 'codex-markdown-heading--h3'
+              : 'codex-markdown-heading--h4'
+      nodes.push(
+        h(
+          headingTag,
+          { class: ['codex-markdown-heading', levelClass] },
+          children,
+        ),
+      )
+    } else if (token.type === 'table_open') {
+      nodes.push(
+        h('div', { class: 'codex-markdown-table-wrap' }, [
+          h('table', children),
+        ]),
+      )
+    } else if (SAFE_TABLE_CELL_TAGS.has(token.tag)) {
+      nodes.push(
+        h(token.tag, { style: resolveSafeTableCellStyle(token) }, children),
+      )
     } else {
       const tag = SAFE_CONTAINER_TAGS.has(token.tag) ? token.tag : 'span'
       nodes.push(h(tag, children))
@@ -337,6 +381,8 @@ export default defineComponent({
     const performanceDiagnostics = useCodexClientPerformanceDiagnostics()
     const parsedTokens = ref<CodexMarkdownTokens>(Object.freeze([]))
     const wrappedCodeBlockIndexes = ref<ReadonlySet<number>>(new Set())
+    const copiedKey = ref<string | null>(null)
+    let copyResetTimer: ReturnType<typeof setTimeout> | null = null
 
     /** 流式时只重解析可变尾部；终态统一改用规范化完整结果。 */
     watch(
@@ -353,6 +399,20 @@ export default defineComponent({
       { immediate: true },
     )
 
+    const copyMarkdownText = (source: string, key: string): void => {
+      if (!navigator.clipboard) return
+      void navigator.clipboard
+        .writeText(source)
+        .then(() => {
+          copiedKey.value = key
+          if (copyResetTimer) clearTimeout(copyResetTimer)
+          copyResetTimer = setTimeout(() => {
+            copiedKey.value = null
+          }, 1800)
+        })
+        .catch(() => undefined)
+    }
+
     const toggleCodeBlockWrap = (index: number): void => {
       const nextIndexes = new Set(wrappedCodeBlockIndexes.value)
       if (nextIndexes.has(index)) nextIndexes.delete(index)
@@ -364,28 +424,38 @@ export default defineComponent({
       // 时间线项随线程卸载时立即丢弃正文 Token，避免跨线程保留 parser cache。
       cache.clear()
       wrappedCodeBlockIndexes.value = new Set()
+      if (copyResetTimer) clearTimeout(copyResetTimer)
     })
 
     return () => {
       const options: CodexMarkdownRenderOptions = {
+        copiedKey: copiedKey.value,
         copySource: props.copyable ? props.source : null,
         streaming: props.streaming,
         wrappedCodeBlockIndexes: wrappedCodeBlockIndexes.value,
-        onCopyCodeBlock: copyCodexMarkdownText,
+        onCopyText: copyMarkdownText,
         onToggleCodeBlockWrap: toggleCodeBlockWrap,
       }
       const renderedTokens = renderTokenSequence(parsedTokens.value, options)
+      const isFullCopied = copiedKey.value === 'full'
       const fullCopyControl = options.copySource
         ? h(
             'button',
             {
-              'aria-label': '复制完整 Markdown',
+              'aria-label': isFullCopied
+                ? '已复制完整 Markdown'
+                : '复制完整 Markdown',
               class: 'codex-markdown-copy-action',
-              title: '复制完整 Markdown',
+              title: isFullCopied ? '已复制' : '复制完整 Markdown',
               type: 'button',
-              onClick: () => copyCodexMarkdownText(options.copySource ?? ''),
+              onClick: () => copyMarkdownText(options.copySource ?? '', 'full'),
             },
-            [h(Copy, { 'aria-hidden': 'true', class: 'size-3.5' })],
+            [
+              h(isFullCopied ? Check : Copy, {
+                'aria-hidden': 'true',
+                class: ['size-3.5', isFullCopied ? 'text-success' : ''],
+              }),
+            ],
           )
         : null
       return h(Fragment, null, [...renderedTokens, fullCopyControl])

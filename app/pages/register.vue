@@ -3,13 +3,15 @@
     eyebrow="账号中心"
     title="注册"
     title-id="register-title"
-    description="创建账号后将自动登录。"
+    description="创建你的专属账号，完成后将自动登录并进入个人中心。"
   >
-    <form class="grid gap-3" novalidate @submit.prevent="submitRegistration">
+    <form class="grid gap-4" novalidate @submit.prevent="submitRegistration">
       <BaseInput
         v-model="username"
         label="用户名"
         name="username"
+        placeholder="例如：alex_dev"
+        hint="3~64 位小写字母、数字、点、下划线或连字符，首尾为字母或数字"
         autocomplete="username"
         :error="fieldErrors.username"
         :disabled="isSubmitting"
@@ -19,6 +21,8 @@
         label="密码"
         name="password"
         type="password"
+        placeholder="至少 12 个字符"
+        hint="建议使用 12~128 位高强度密码组合"
         autocomplete="new-password"
         :error="fieldErrors.password"
         :disabled="isSubmitting"
@@ -28,6 +32,7 @@
         label="确认密码"
         name="password_confirmation"
         type="password"
+        placeholder="再次输入密码以确认"
         autocomplete="new-password"
         :error="fieldErrors.passwordConfirmation"
         :disabled="isSubmitting"
@@ -38,22 +43,37 @@
         title="注册失败"
         :description="errorMessage"
       />
-      <div
-        class="grid grid-cols-[minmax(9rem,1fr)_auto_auto] items-center gap-2 max-sm:grid-cols-1 max-sm:[&_button]:w-full"
-      >
-        <BaseButton type="submit" :loading="isSubmitting">注册</BaseButton>
+
+      <div class="grid gap-3 pt-1">
         <BaseButton
-          variant="ghost"
-          :disabled="isSubmitting"
-          @click="navigateTo(LOGIN_ROUTE)"
-          >登录</BaseButton
+          class="w-full"
+          size="lg"
+          type="submit"
+          :loading="isSubmitting"
         >
-        <BaseButton
-          variant="ghost"
-          :disabled="isSubmitting"
-          @click="navigateTo(PUBLIC_HOME_ROUTE)"
-          >返回首页</BaseButton
+          注册
+        </BaseButton>
+
+        <div
+          class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"
         >
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            :disabled="isSubmitting"
+            @click="navigateTo(LOGIN_ROUTE)"
+          >
+            登录
+          </BaseButton>
+          <BaseButton
+            variant="ghost"
+            size="sm"
+            :disabled="isSubmitting"
+            @click="navigateTo(PUBLIC_HOME_ROUTE)"
+          >
+            返回首页
+          </BaseButton>
+        </div>
       </div>
     </form>
   </AuthPanel>

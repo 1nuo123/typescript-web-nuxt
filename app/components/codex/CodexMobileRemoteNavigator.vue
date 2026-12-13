@@ -3,9 +3,9 @@
     class="codex-mobile-navigator grid min-h-dvh grid-rows-[auto_minmax(0,1fr)] bg-surface"
   >
     <header
-      class="grid gap-3 border-b border-line px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3"
+      class="grid gap-2.5 border-b border-line px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3"
     >
-      <div class="flex min-w-0 items-center gap-2">
+      <div class="flex min-w-0 items-center gap-1.5">
         <div class="min-w-0 flex-1">
           <h1 class="m-0 text-base font-semibold">Remote</h1>
           <p class="mt-0.5 mb-0 truncate text-xs text-ink-muted">
@@ -13,22 +13,38 @@
           </p>
         </div>
         <NuxtLink
+          :to="PUBLIC_HOME_ROUTE"
+          class="grid size-10 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted"
+          title="返回首页工作台"
+          aria-label="返回首页工作台"
+        >
+          <Home class="size-4" />
+        </NuxtLink>
+        <NuxtLink
+          :to="CODEX_PROJECTS_ROUTE"
+          class="grid size-10 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted"
+          title="项目管理"
+          aria-label="项目管理"
+        >
+          <FolderGit2 class="size-4" />
+        </NuxtLink>
+        <NuxtLink
           :to="CODEX_APPROVALS_ROUTE"
-          class="relative grid size-9 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted"
+          class="relative grid size-10 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted"
           title="审批通知"
           aria-label="审批通知"
         >
           <Bell class="size-4" />
           <span
             v-if="approvalsStore.pending.length"
-            class="absolute top-0 right-0 grid min-w-4 place-items-center rounded-full bg-warning px-1 text-[0.5625rem] font-bold leading-4 text-white"
+            class="absolute top-0.5 right-0.5 grid min-w-4 place-items-center rounded-full bg-warning px-1 text-[0.5625rem] font-bold leading-4 text-white"
           >
             {{ approvalsStore.pending.length }}
           </span>
         </NuxtLink>
         <button
           type="button"
-          class="grid size-9 place-items-center rounded-md text-ink-muted hover:bg-surface-muted disabled:opacity-50"
+          class="grid size-10 place-items-center rounded-md text-ink-muted hover:bg-surface-muted disabled:opacity-50"
           title="新建会话"
           aria-label="新建会话"
           :disabled="!canCreate || creating"
@@ -96,6 +112,40 @@
           <ArrowRight class="size-4" />
         </button>
       </form>
+      <div
+        class="codex-segmented grid grid-cols-2 rounded-lg p-0.5"
+        role="tablist"
+        aria-label="会话范围"
+      >
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="!sessionStore.showArchivedThreads"
+          class="h-8 rounded text-xs"
+          :class="
+            !sessionStore.showArchivedThreads
+              ? 'bg-surface-muted font-semibold text-ink'
+              : 'text-ink-muted'
+          "
+          @click="setArchived(false)"
+        >
+          会话
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="sessionStore.showArchivedThreads"
+          class="h-8 rounded text-xs"
+          :class="
+            sessionStore.showArchivedThreads
+              ? 'bg-surface-muted font-semibold text-ink'
+              : 'text-ink-muted'
+          "
+          @click="setArchived(true)"
+        >
+          已归档
+        </button>
+      </div>
     </header>
 
     <div
@@ -156,7 +206,13 @@
               v-if="group.threads.length === 0"
               class="m-0 px-3 py-2 text-xs text-ink-muted"
             >
-              没有匹配的会话
+              {{
+                sessionStore.threadSearchTerm
+                  ? '没有匹配的会话'
+                  : sessionStore.showArchivedThreads
+                    ? '暂无已归档会话'
+                    : '暂无活动会话'
+              }}
             </p>
           </div>
         </section>
@@ -178,6 +234,8 @@ import {
   ChevronDown,
   ChevronRight,
   Folder,
+  FolderGit2,
+  Home,
   Monitor,
   Pin,
   Search,
@@ -190,7 +248,9 @@ import { CodexThreadStatus, type CodexThread } from '~/types/codex-thread'
 import type { CodexWorkspace } from '~/types/codex-workspace'
 import {
   CODEX_APPROVALS_ROUTE,
+  CODEX_PROJECTS_ROUTE,
   CODEX_SETTINGS_ROUTE,
+  PUBLIC_HOME_ROUTE,
   buildCodexTaskRoute,
   buildCodexTasksRoute,
 } from '~/types/routes'
@@ -335,6 +395,22 @@ const selectWorkspace = (workspaceId: string): void => {
 
 const submitSearch = async (): Promise<void> => {
   await sessionStore.setThreadSearchTerm(searchTerm.value, null)
+  await navigateTo(
+    buildCodexTasksRoute({
+      hostId: sessionStore.selectedHostId ?? undefined,
+      workspaceId: sessionStore.selectedWorkspaceId ?? undefined,
+      ...taskRouteFilters(),
+    }),
+  )
+}
+
+const setArchived = async (archived: boolean): Promise<void> => {
+  if (archived === sessionStore.showArchivedThreads) return
+  await sessionStore.applyRouteFilters({
+    searchTerm: sessionStore.threadSearchTerm,
+    showArchived: archived,
+    workspaceId: null,
+  })
   await navigateTo(
     buildCodexTasksRoute({
       hostId: sessionStore.selectedHostId ?? undefined,

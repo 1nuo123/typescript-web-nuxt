@@ -7,7 +7,7 @@
       <strong class="min-w-0 flex-1 truncate text-sm">上下文</strong>
       <button
         type="button"
-        class="grid size-8 place-items-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink"
+        class="grid size-9 place-items-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink"
         title="关闭上下文"
         aria-label="关闭上下文"
         @click="closeContextRoute"
@@ -368,4 +368,19 @@ const closeContextRoute = (): void => {
     { replace: true },
   )
 }
+
+const { width } = useBreakpoints()
+const handleKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && width.value < 1280) {
+    closeContextRoute()
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown)
+})
 </script>

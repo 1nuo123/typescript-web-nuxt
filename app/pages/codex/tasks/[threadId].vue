@@ -2,10 +2,7 @@
   <section
     class="codex-conversation grid h-full min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-surface"
   >
-    <div
-      v-if="pageState !== CodexConversationPageState.Restoring"
-      class="min-w-0"
-    >
+    <div class="min-w-0">
       <CodexConversationHeader
         :active-turn="activeTurn"
         :compacting="compacting"
@@ -18,7 +15,7 @@
 
     <div
       v-if="pageState === CodexConversationPageState.Restoring"
-      class="row-span-full grid min-h-0 place-items-center text-sm text-ink-muted"
+      class="grid min-h-0 place-items-center text-sm text-ink-muted"
       aria-live="polite"
     >
       <span class="inline-flex items-center gap-2">

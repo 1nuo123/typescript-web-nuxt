@@ -1,6 +1,9 @@
 <template>
   <section class="grid min-w-0 gap-3" aria-label="文件变更详情">
-    <div class="flex flex-wrap items-center justify-end gap-2">
+    <div
+      v-if="!file.binary && !file.large && totalLineCount > 0"
+      class="flex flex-wrap items-center justify-end gap-2"
+    >
       <div
         class="inline-flex rounded-md border border-line p-0.5"
         role="tablist"
@@ -33,6 +36,12 @@
       </p>
       <p v-else-if="file.large" class="m-0 p-4 text-sm text-ink-muted">
         文件变更过大，已限制在线预览。
+      </p>
+      <p
+        v-else-if="totalLineCount === 0"
+        class="m-0 p-4 text-xs leading-relaxed text-ink-muted"
+      >
+        当前文件仅记录变更元数据，暂无可展示的差异行；若上方有完整正文入口可展开读取。
       </p>
       <div v-else class="min-w-[38rem] font-mono text-xs">
         <div v-for="hunk in visibleHunks" :key="hunk.header">

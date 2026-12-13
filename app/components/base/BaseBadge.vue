@@ -1,6 +1,6 @@
 <template>
   <span
-    class="inline-flex min-h-6 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-xs font-extrabold"
+    class="inline-flex min-h-6 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-none tracking-tight"
     :class="toneClasses[tone]"
   >
     <slot />
@@ -20,10 +20,10 @@ withDefaults(
 )
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: 'bg-surface-muted text-ink-muted',
-  primary: 'bg-primary-soft text-ink',
-  success: 'bg-accent-soft text-ink-muted',
-  warning: 'bg-warning-soft/85 text-warning',
-  danger: 'bg-danger-soft/85 text-danger',
+  neutral: 'border-line bg-surface-muted text-ink-muted',
+  primary: 'border-accent/20 bg-accent-soft text-accent',
+  success: 'border-success/20 bg-success-soft text-success',
+  warning: 'border-warning/25 bg-warning-soft/85 text-warning',
+  danger: 'border-danger/25 bg-danger-soft/85 text-danger',
 }
 </script>

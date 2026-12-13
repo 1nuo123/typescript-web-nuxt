@@ -25,10 +25,7 @@
           {{ sessionStore.selectedWorkspace?.display_name || '未选择项目' }}
         </h1>
         <p class="mt-1 mb-0 text-sm text-ink-muted">
-          {{
-            sessionStore.selectedWorkspace?.default_branch ||
-            '选择项目，开始新的工作'
-          }}
+          {{ welcomeSubtitle }}
         </p>
       </div>
       <dl
@@ -36,8 +33,8 @@
         class="m-0 grid w-full grid-cols-2 gap-x-8 gap-y-1 rounded-2xl border border-line px-6 py-5 text-xs"
       >
         <div>
-          <dt class="text-ink-muted">活动会话</dt>
-          <dd class="m-0 mt-0.5 font-medium">
+          <dt class="text-ink-muted">{{ threadCountLabel }}</dt>
+          <dd class="m-0 mt-0.5 font-medium tabular-nums">
             {{ sessionStore.threads.length }}
           </dd>
         </div>
@@ -48,15 +45,25 @@
           </dd>
         </div>
       </dl>
+      <div
+        v-if="canCreateConversation"
+        class="flex flex-wrap justify-center gap-2"
+      >
+        <BaseButton :loading="creating" @click="createNewConversation">
+          <SquarePen class="size-4" aria-hidden="true" />
+          <span>新建会话</span>
+        </BaseButton>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { FolderGit2 } from '@lucide/vue'
+import { FolderGit2, SquarePen } from '@lucide/vue'
 import { AuthScope } from '~/types/auth'
 import { RuntimeFeatureFlag } from '~/types/app'
-import { LOGIN_ROUTE } from '~/types/routes'
+import { CodexHostStatus } from '~/types/codex-host'
+import { LOGIN_ROUTE, buildCodexTaskRoute } from '~/types/routes'
 
 definePageMeta({
   layout: 'codex',
@@ -68,9 +75,56 @@ definePageMeta({
 })
 
 const sessionStore = useCodexSessionStore()
+const authStore = useAuthStore()
 const route = useRoute()
 const { isMobile } = useBreakpoints()
 const pageError = ref('')
+const creating = ref(false)
+
+const welcomeSubtitle = computed(() => {
+  if (!sessionStore.selectedWorkspace) {
+    return '在左侧选择项目，开始新的远程开发会话'
+  }
+  return (
+    sessionStore.selectedWorkspace.default_branch ||
+    '在左侧选择已有会话，或直接新建会话开始工作'
+  )
+})
+
+const threadCountLabel = computed(() => {
+  if (sessionStore.showArchivedThreads) return '已归档会话'
+  if (sessionStore.threadSearchTerm) return '匹配会话'
+  return '活动会话'
+})
+
+const canCreateConversation = computed(
+  () =>
+    Boolean(sessionStore.selectedWorkspaceId) &&
+    sessionStore.selectedHost?.status === CodexHostStatus.Online &&
+    authStore.canScope(AuthScope.CodexOperate) &&
+    authStore.canScope(AuthScope.CodexFiles) &&
+    authStore.canScope(AuthScope.CodexTerminal),
+)
+
+const createNewConversation = async (): Promise<void> => {
+  creating.value = true
+  try {
+    await sessionStore.createThread()
+    const created = await sessionStore.waitForCreatedThread()
+    if (!created) return
+    sessionStore.clearPendingThreadStart()
+    await navigateTo(
+      buildCodexTaskRoute(created.upstream_thread_id, {
+        hostId: created.host_id,
+        workspaceId: created.workspace_id,
+        searchTerm: sessionStore.threadSearchTerm || undefined,
+        archived: sessionStore.showArchivedThreads,
+      }),
+    )
+  } finally {
+    creating.value = false
+  }
+}
 
 /** 路由查询是筛选事实源，统一交给 session action 处理请求隔离和恢复失效。 */
 const applyRouteFilters = async (reload: boolean): Promise<void> => {

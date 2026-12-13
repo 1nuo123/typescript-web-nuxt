@@ -3,8 +3,22 @@
     class="codex-page mx-auto grid w-full min-w-0 max-w-5xl grid-cols-1 gap-5"
   >
     <CodexMobilePageHeader title="项目" />
-    <header class="border-b border-line pb-5">
-      <h1 class="m-0 text-2xl font-bold">项目</h1>
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5"
+    >
+      <div>
+        <h1 class="m-0 text-2xl font-bold">项目</h1>
+        <p class="mt-1 mb-0 text-sm text-ink-muted">
+          查看所选主机的可用项目与隔离工作树策略
+        </p>
+      </div>
+      <NuxtLink
+        :to="backToTasksRoute"
+        class="hidden h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink no-underline hover:bg-surface-muted md:inline-flex"
+      >
+        <ArrowLeft class="size-3.5" aria-hidden="true" />
+        返回会话
+      </NuxtLink>
     </header>
     <div class="rounded-lg border border-line bg-surface p-4 shadow-card">
       <BaseSelect
@@ -68,11 +82,16 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronRight, FolderGit2 } from '@lucide/vue'
+import { ArrowLeft, ChevronRight, FolderGit2 } from '@lucide/vue'
 import { AuthScope } from '~/types/auth'
 import { RuntimeFeatureFlag } from '~/types/app'
 import type { CodexWorkspace } from '~/types/codex-workspace'
-import { LOGIN_ROUTE, buildCodexProjectRoute } from '~/types/routes'
+import {
+  LOGIN_ROUTE,
+  buildCodexProjectRoute,
+  buildCodexTaskRoute,
+  buildCodexTasksRoute,
+} from '~/types/routes'
 
 definePageMeta({
   layout: 'codex',
@@ -84,6 +103,19 @@ definePageMeta({
 })
 
 const sessionStore = useCodexSessionStore()
+const backToTasksRoute = computed(() => {
+  const thread = sessionStore.selectedThread
+  if (thread) {
+    return buildCodexTaskRoute(thread.upstream_thread_id, {
+      hostId: thread.host_id,
+      workspaceId: thread.workspace_id,
+    })
+  }
+  return buildCodexTasksRoute({
+    hostId: sessionStore.selectedHostId ?? undefined,
+    workspaceId: sessionStore.selectedWorkspaceId ?? undefined,
+  })
+})
 const hostOptions = computed(() =>
   sessionStore.hosts.map((host) => ({
     value: host.host_id,

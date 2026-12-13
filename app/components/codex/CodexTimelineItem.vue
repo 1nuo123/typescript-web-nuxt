@@ -1,5 +1,6 @@
 <template>
   <article
+    v-if="!isEmptyNotice"
     class="codex-message flex w-full min-w-0 max-w-full gap-3 overflow-hidden px-1 py-3"
     :class="
       item.detail.kind === CodexTimelineItemKind.UserMessage
@@ -26,13 +27,13 @@
           item.detail.kind !== CodexTimelineItemKind.Command &&
           item.detail.kind !== CodexTimelineItemKind.Plan
         "
-        class="mb-1.5 flex items-center gap-2 text-[0.6875rem] font-medium text-ink-muted"
+        class="mb-1.5 flex items-center gap-2 text-xs font-medium text-ink-muted"
       >
         <span>{{ itemLabel }}</span>
         <span
           v-if="item.header.status === CodexTimelineItemStatus.Streaming"
           class="size-1.5 animate-pulse rounded-full bg-accent"
-          aria-label="正在生成"
+          :aria-label="streamingAriaLabel"
         />
         <span
           v-else-if="failedClientOperationId"
@@ -166,6 +167,24 @@ defineEmits<{
   retry: [clientOperationId: string]
   reload: [itemId: string]
 }>()
+
+const isEmptyNotice = computed(() => {
+  return (
+    props.item.detail.kind === CodexTimelineItemKind.Notice &&
+    !props.item.detail.text.trim() &&
+    !props.item.detail.content
+  )
+})
+
+const streamingAriaLabel = computed(() => {
+  if (props.item.detail.kind === CodexTimelineItemKind.UserMessage) {
+    return '正在提交'
+  }
+  if (props.item.detail.kind === CodexTimelineItemKind.Notice) {
+    return '状态更新中'
+  }
+  return '正在生成'
+})
 
 const failedClientOperationId = computed(() => {
   if (

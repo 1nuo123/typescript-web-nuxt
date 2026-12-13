@@ -2,7 +2,7 @@
   <PageContainer
     eyebrow="身份管理"
     title="角色管理"
-    description="角色查询、创建、更新与 scope 替换使用身份管理强类型信封。"
+    description="维护后台管理角色定义、角色名称及绑定的权限 Scope 集合。"
   >
     <AppAlert
       v-if="message"
@@ -11,20 +11,67 @@
       :description="message"
     />
 
-    <AdminCard title="查询">
-      <AdminToolbar>
-        <BaseInput v-model="keyword" label="关键字" />
-        <BaseButton :loading="loading" @click="searchRoles">
-          查询角色
+    <AdminCard title="角色检索">
+      <form class="admin-toolbar" @submit.prevent="searchRoles">
+        <BaseInput
+          v-model="keyword"
+          label="关键字"
+          placeholder="搜索角色 key 或角色名称"
+        />
+        <BaseButton type="submit" :loading="loading">查询角色</BaseButton>
+        <BaseButton
+          v-if="keyword"
+          type="button"
+          variant="ghost"
+          :disabled="loading"
+          @click="resetSearch"
+        >
+          重置
         </BaseButton>
-      </AdminToolbar>
+      </form>
     </AdminCard>
 
-    <AdminCard v-if="canManage" title="保存角色">
+    <AdminCard
+      v-if="canManage"
+      title="保存角色"
+      description="创建新角色，或从下方列表点击「选择」后更新现有角色名称与授权 Scope。"
+    >
+      <template #headerActions>
+        <button
+          type="button"
+          class="rounded-md border border-line bg-surface-muted px-2.5 py-1 font-mono text-[0.7rem] text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+          title="点击自动填入高危确认短语"
+          @click="grantConfirmation = ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE"
+        >
+          填入 {{ ADMIN_IDENTITY_GRANT_CONFIRMATION_PHRASE }}
+        </button>
+        <BaseButton
+          v-if="roleKey || roleName || scopeCodes"
+          size="sm"
+          variant="ghost"
+          @click="clearRoleEditor"
+        >
+          清空
+        </BaseButton>
+      </template>
+
       <AdminToolbar>
-        <BaseInput v-model="roleKey" label="角色 key" />
-        <BaseInput v-model="roleName" label="角色名称" />
-        <BaseInput v-model="scopeCodes" label="scope codes" hint="逗号分隔" />
+        <BaseInput
+          v-model="roleKey"
+          label="角色 key"
+          placeholder="例如：ops_auditor"
+        />
+        <BaseInput
+          v-model="roleName"
+          label="角色名称"
+          placeholder="例如：运维审计员"
+        />
+        <BaseInput
+          v-model="scopeCodes"
+          label="scope codes"
+          placeholder="例如：auth:read, system:read"
+          hint="逗号分隔"
+        />
         <BaseInput
           v-model="grantConfirmation"
           label="高危确认短语"
@@ -47,27 +94,55 @@
     </AdminCard>
 
     <AdminCard title="角色列表">
+      <template #headerActions>
+        <BaseBadge tone="neutral">共 {{ total }} 个角色</BaseBadge>
+      </template>
+
       <AdminTable>
         <thead>
           <tr>
             <th>角色 key</th>
             <th>名称</th>
             <th>Scope</th>
-            <th>用户数</th>
+            <th>关联用户数</th>
             <th>操作</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="role in roles" :key="role.role_key">
-            <td class="font-mono text-xs break-words">{{ role.role_key }}</td>
-            <td>{{ role.role_name }}</td>
-            <td>{{ roleScopeText(role) }}</td>
-            <td>{{ roleUserCountText(role) }}</td>
+          <tr
+            v-for="role in roles"
+            :key="role.role_key"
+            :class="roleKey === role.role_key ? 'bg-accent-soft/55' : ''"
+          >
+            <td class="font-mono text-xs font-semibold break-words text-ink">
+              {{ role.role_key }}
+            </td>
+            <td class="font-medium text-ink">{{ role.role_name }}</td>
             <td>
-              <div class="flex flex-wrap gap-2">
+              <div v-if="role.scope_codes.length" class="flex flex-wrap gap-1">
+                <template v-for="(code, idx) in role.scope_codes" :key="code">
+                  <span
+                    class="inline-flex items-center rounded-md border border-line bg-surface-muted/80 px-2 py-0.5 font-mono text-xs text-ink"
+                  >
+                    {{ code }}
+                  </span>
+                  <span v-if="idx < role.scope_codes.length - 1" class="sr-only"
+                    >,
+                  </span>
+                </template>
+              </div>
+              <span v-else class="text-xs text-ink-muted">无</span>
+            </td>
+            <td class="tabular-nums">
+              <BaseBadge tone="neutral">{{
+                roleUserCountText(role)
+              }}</BaseBadge>
+            </td>
+            <td>
+              <div class="flex flex-wrap gap-1.5">
                 <BaseButton
                   size="sm"
-                  variant="secondary"
+                  :variant="roleKey === role.role_key ? 'primary' : 'secondary'"
                   @click="selectRole(role)"
                 >
                   选择
@@ -84,7 +159,9 @@
             </td>
           </tr>
           <tr v-if="!roles.length">
-            <td colspan="5">暂无角色记录</td>
+            <td colspan="5" class="!py-10 !text-center text-sm text-ink-muted">
+              {{ loading ? '正在读取角色列表…' : '暂无角色记录' }}
+            </td>
           </tr>
         </tbody>
       </AdminTable>
@@ -97,16 +174,10 @@
       />
     </AdminCard>
 
-    <AdminCard title="业务角色只读列表">
-      <AdminToolbar>
-        <BaseButton
-          variant="secondary"
-          :loading="businessRolesLoading"
-          @click="loadBusinessRoles"
-        >
-          查询业务角色
-        </BaseButton>
-      </AdminToolbar>
+    <AdminCard
+      title="业务角色只读列表"
+      description="展示系统注册的业务侧标准角色定义，独立于后台管理角色变更。"
+    >
       <AdminTable>
         <thead>
           <tr>
@@ -116,14 +187,31 @@
         </thead>
         <tbody>
           <tr v-for="role in businessRoles" :key="role.role_key">
-            <td class="font-mono text-xs break-words">{{ role.role_key }}</td>
+            <td class="font-mono text-xs font-semibold break-words">
+              {{ role.role_key }}
+            </td>
             <td>{{ role.role_name }}</td>
           </tr>
           <tr v-if="!businessRoles.length">
-            <td colspan="2">暂无业务角色记录</td>
+            <td colspan="2" class="!py-8 !text-center text-sm text-ink-muted">
+              {{
+                businessRolesLoading
+                  ? '正在读取业务角色…'
+                  : '点击下方按钮读取当前业务角色列表'
+              }}
+            </td>
           </tr>
         </tbody>
       </AdminTable>
+      <AdminToolbar>
+        <BaseButton
+          variant="secondary"
+          :loading="businessRolesLoading"
+          @click="loadBusinessRoles"
+        >
+          查询业务角色
+        </BaseButton>
+      </AdminToolbar>
     </AdminCard>
   </PageContainer>
 </template>
@@ -177,10 +265,14 @@ const scopeCodesFromText = (value: string) => {
     .filter(Boolean)
 }
 
-const roleScopeText = (role: AdminRolePayload) =>
-  role.scope_codes.length ? role.scope_codes.join(', ') : '无'
-
 const roleUserCountText = (role: AdminRolePayload) => String(role.user_count)
+
+const clearRoleEditor = () => {
+  roleKey.value = ''
+  roleName.value = ''
+  scopeCodes.value = ''
+  grantConfirmation.value = ''
+}
 
 const showSuccess = (nextMessage: string) => {
   message.value = nextMessage
@@ -212,6 +304,12 @@ const loadRoles = async () => {
 }
 
 const searchRoles = async () => {
+  offset.value = 0
+  await loadRoles()
+}
+
+const resetSearch = async () => {
+  keyword.value = ''
   offset.value = 0
   await loadRoles()
 }

@@ -1,10 +1,12 @@
 <template>
   <nav
-    class="flex flex-wrap items-center justify-between gap-3"
+    class="flex flex-wrap items-center justify-between gap-3 pt-1"
     aria-label="分页"
   >
-    <p class="m-0 text-sm text-ink-muted">
-      共 {{ total }} 条 · 第 {{ currentPage }} / {{ totalPages }} 页
+    <p class="m-0 text-xs font-medium text-ink-muted tabular-nums">
+      共 <strong class="font-semibold text-ink">{{ total }}</strong> 条记录 · 第
+      <strong class="font-semibold text-ink">{{ currentPage }}</strong> /
+      {{ totalPages }} 页
     </p>
     <div class="flex items-center gap-2">
       <BaseButton

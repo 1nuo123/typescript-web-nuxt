@@ -1,8 +1,8 @@
 <template>
   <PageContainer
-    eyebrow="运维"
+    eyebrow="运维控制面"
     title="任务管理"
-    description="任务查询使用 system:read，派发按钮额外要求 task:dispatch。"
+    description="观测异步任务调度运行时、任务注册清单与历史执行轨迹，并支持按权限手工派发任务。"
   >
     <AppAlert
       v-if="message"
@@ -15,68 +15,146 @@
       class="grid grid-cols-1 gap-4 lg:grid-cols-12"
       aria-label="任务状态"
     >
-      <AdminCard tag="article" :span="6" title="运行时">
-        <p class="m-0 text-sm leading-relaxed text-ink-muted">
-          {{ runtimeSummary }}
-        </p>
-        <p v-if="runtime" class="m-0 text-sm leading-relaxed text-ink-muted">
-          默认任务:{{ runtime.default_job_kind }} / 默认重试:{{
-            runtime.default_retry_limit
-          }}
-          / Worker:{{ runtime.worker_enabled ? '启用' : '停用' }}
-        </p>
+      <AdminCard
+        tag="article"
+        :span="canDispatch ? 6 : 12"
+        title="运行时状态"
+        description="当前异步任务引擎、队列传输后端及 Worker 消费开关。"
+      >
+        <template #headerActions>
+          <BaseBadge
+            v-if="runtime"
+            :tone="runtime.worker_enabled ? 'success' : 'warning'"
+          >
+            {{ runtime.worker_enabled ? 'Worker 启用' : 'Worker 停用' }}
+          </BaseBadge>
+        </template>
+
+        <dl
+          v-if="runtime"
+          class="m-0 grid grid-cols-2 gap-3 rounded-xl border border-line bg-surface-muted/40 p-4 text-xs max-sm:grid-cols-1"
+        >
+          <div class="grid gap-1">
+            <dt class="text-ink-muted">任务后端 / 模式</dt>
+            <dd class="m-0 font-mono font-semibold text-ink">
+              {{ runtime.task_backend }} · {{ runtime.task_runtime_mode }}
+            </dd>
+          </div>
+          <div class="grid gap-1">
+            <dt class="text-ink-muted">传输层</dt>
+            <dd class="m-0 font-mono font-semibold text-ink">
+              {{ runtime.transport_backend }}
+            </dd>
+          </div>
+          <div class="grid gap-1">
+            <dt class="text-ink-muted">默认任务类型</dt>
+            <dd class="m-0 font-mono text-ink">
+              {{ runtime.default_job_kind }}
+            </dd>
+          </div>
+          <div class="grid gap-1">
+            <dt class="text-ink-muted">默认重试上限</dt>
+            <dd class="m-0 font-semibold text-ink tabular-nums">
+              {{ runtime.default_retry_limit }} 次
+            </dd>
+          </div>
+        </dl>
+        <p v-else class="m-0 text-sm text-ink-muted">{{ runtimeSummary }}</p>
+
         <div>
-          <BaseButton :loading="loading" @click="loadRuntime">
+          <BaseButton
+            size="sm"
+            variant="secondary"
+            :loading="loading"
+            @click="loadRuntime"
+          >
             读取运行时
           </BaseButton>
         </div>
       </AdminCard>
 
-      <AdminCard v-if="canDispatch" tag="article" :span="6" title="派发任务">
-        <BaseInput v-model="jobKind" label="任务类型" />
+      <AdminCard
+        v-if="canDispatch"
+        tag="article"
+        :span="6"
+        title="派发任务"
+        description="向任务队列投递指定类型与 JSON 参数的执行请求。"
+      >
+        <template #headerActions>
+          <BaseButton size="sm" variant="ghost" @click="formatPayloadJson">
+            格式化 JSON
+          </BaseButton>
+        </template>
+
+        <BaseInput
+          v-model="jobKind"
+          label="任务类型"
+          placeholder="输入已注册的 job_kind"
+        />
         <label class="base-field grid min-w-0 gap-1.5">
-          <span class="text-[0.8125rem] font-semibold text-ink"
-            >任务 JSON payload</span
-          >
+          <span class="text-[0.8125rem] font-medium text-ink">
+            任务 JSON payload
+          </span>
           <textarea
             v-model="payloadJson"
-            class="min-h-28 w-full min-w-0 resize-y rounded-md border border-line-strong bg-surface p-3 font-mono text-sm text-ink shadow-[0_1px_2px_rgb(18_24_33/0.04)] transition-[border-color,box-shadow] outline-none hover:border-ink-muted/55 focus:border-primary focus:ring-[3px] focus:ring-primary/15"
+            class="min-h-28 w-full min-w-0 resize-y rounded-lg border border-line-strong/85 bg-surface p-3 font-mono text-xs leading-relaxed text-ink shadow-[0_1px_2px_rgb(16_24_40/0.03)] transition-[border-color,box-shadow] outline-none hover:border-line-strong focus:border-primary focus:ring-[3px] focus:ring-primary/12"
           />
         </label>
-        <div>
+        <div class="flex flex-wrap items-center gap-3">
           <BaseButton :loading="saving" @click="dispatchTask">派发</BaseButton>
         </div>
-        <p
+
+        <div
           v-if="dispatchResult"
-          class="m-0 text-sm leading-relaxed text-ink-muted"
+          class="grid gap-1 rounded-xl border border-line bg-surface-muted/45 px-3.5 py-2.5 text-xs text-ink-muted"
         >
-          最近派发:<span class="font-mono text-xs">{{
-            dispatchResult.task_id
-          }}</span>
-          / {{ dispatchResult.dispatched ? '已派发' : '未派发' }} /
-          {{ dispatchResult.execution_status }} /
-          {{ dispatchResult.backend }}:{{ dispatchResult.queue_name }}
-        </p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              最近派发：<code class="font-mono text-ink">{{
+                dispatchResult.task_id
+              }}</code>
+            </span>
+            <BaseBadge
+              :tone="dispatchResult.dispatched ? 'success' : 'warning'"
+            >
+              {{ dispatchResult.dispatched ? '已派发' : '未派发' }}
+            </BaseBadge>
+          </div>
+          <span>
+            状态：{{ dispatchResult.execution_status }} · 队列：{{
+              dispatchResult.backend
+            }}:{{ dispatchResult.queue_name }}
+          </span>
+        </div>
       </AdminCard>
     </section>
 
     <AdminCard title="执行记录">
-      <AdminToolbar>
+      <template #headerActions>
+        <BaseBadge tone="neutral">{{ executions.length }} 条记录</BaseBadge>
+      </template>
+
+      <form class="admin-toolbar" @submit.prevent="loadExecutions">
         <BaseSelect
           v-model="status"
           label="状态"
           :options="EXECUTION_STATUS_OPTIONS"
         />
-        <BaseInput v-model="jobKindFilter" label="任务类型" />
-        <BaseButton :loading="loading" @click="loadExecutions">查询</BaseButton>
+        <BaseInput
+          v-model="jobKindFilter"
+          label="任务类型"
+          placeholder="按 job_kind 过滤"
+        />
+        <BaseButton type="submit" :loading="loading">查询</BaseButton>
         <BaseButton
+          type="button"
           variant="secondary"
           :loading="loading"
           @click="loadRegistrations"
         >
           查询注册
         </BaseButton>
-      </AdminToolbar>
+      </form>
       <AdminTable>
         <thead>
           <tr>
@@ -84,33 +162,46 @@
             <th>类型</th>
             <th>状态</th>
             <th>阶段</th>
-            <th>后端</th>
+            <th>后端队列</th>
             <th>Trace</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="record in executions" :key="record.record_id">
             <td class="font-mono text-xs break-words">{{ record.task_id }}</td>
-            <td>{{ record.job_kind }}</td>
+            <td class="font-mono text-xs font-medium text-ink">
+              {{ record.job_kind }}
+            </td>
             <td>
               <BaseBadge :tone="executionStatusTone(record.runtime.status)">
                 {{ record.runtime.status }}
               </BaseBadge>
             </td>
-            <td>{{ record.runtime.stage }}</td>
-            <td>{{ record.backend }}:{{ record.queue_name }}</td>
-            <td class="font-mono text-xs break-words">
+            <td class="text-xs">{{ record.runtime.stage }}</td>
+            <td class="font-mono text-xs text-ink-muted">
+              {{ record.backend }}:{{ record.queue_name }}
+            </td>
+            <td class="font-mono text-xs break-words text-ink-muted">
               {{ record.trace_id || '无' }}
             </td>
           </tr>
           <tr v-if="!executions.length">
-            <td colspan="6">暂无执行记录</td>
+            <td colspan="6" class="!py-10 !text-center text-sm text-ink-muted">
+              {{ loading ? '正在读取执行记录…' : '暂无执行记录' }}
+            </td>
           </tr>
         </tbody>
       </AdminTable>
     </AdminCard>
 
-    <AdminCard title="任务注册">
+    <AdminCard
+      title="任务注册清单"
+      description="展示当前代码库已注册的任务处理器与运行时激活状态。"
+    >
+      <template #headerActions>
+        <BaseBadge tone="neutral">{{ registrations.length }} 项注册</BaseBadge>
+      </template>
+
       <AdminTable>
         <thead>
           <tr>
@@ -123,10 +214,16 @@
         </thead>
         <tbody>
           <tr v-for="item in registrations" :key="item.task_name">
-            <td>{{ item.task_name }}</td>
-            <td>{{ item.job_kind }}</td>
-            <td>{{ item.registration_backend }}</td>
-            <td>{{ item.queue_name || '无' }}</td>
+            <td class="font-mono text-xs font-semibold text-ink">
+              {{ item.task_name }}
+            </td>
+            <td class="font-mono text-xs">{{ item.job_kind }}</td>
+            <td class="font-mono text-xs text-ink-muted">
+              {{ item.registration_backend }}
+            </td>
+            <td class="font-mono text-xs text-ink-muted">
+              {{ item.queue_name || '无' }}
+            </td>
             <td>
               <BaseBadge
                 :tone="item.active_for_current_runtime ? 'success' : 'neutral'"
@@ -136,7 +233,9 @@
             </td>
           </tr>
           <tr v-if="!registrations.length">
-            <td colspan="5">暂无注册记录</td>
+            <td colspan="5" class="!py-8 !text-center text-sm text-ink-muted">
+              点击上方「查询注册」读取当前已注册任务清单
+            </td>
           </tr>
         </tbody>
       </AdminTable>
@@ -215,6 +314,16 @@ const executionStatusTone = (executionStatus: TaskExecutionStatus) => {
   }
 
   return 'neutral'
+}
+
+const formatPayloadJson = () => {
+  try {
+    const parsed = JSON.parse(payloadJson.value)
+    payloadJson.value = JSON.stringify(parsed, null, 2)
+  } catch {
+    message.value = INVALID_PAYLOAD_JSON_MESSAGE
+    messageVariant.value = 'warning'
+  }
 }
 
 const showError = (error: unknown) => {

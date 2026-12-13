@@ -4,11 +4,23 @@
   >
     <CodexMobilePageHeader title="运行设置" />
 
-    <header class="border-b border-line pb-5">
-      <h1 class="m-0 text-xl font-semibold">运行设置</h1>
-      <p class="mt-1 mb-0 text-sm text-ink-muted">
-        {{ workspaceLabel }}
-      </p>
+    <header
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-5"
+    >
+      <div>
+        <h1 class="m-0 text-xl font-semibold">运行设置</h1>
+        <p class="mt-1 mb-0 text-sm text-ink-muted">
+          {{ workspaceLabel }}
+        </p>
+      </div>
+      <NuxtLink
+        v-if="returnRoute"
+        :to="returnRoute"
+        class="hidden h-9 shrink-0 items-center gap-1.5 rounded-md border border-line bg-surface px-3 text-xs font-medium text-ink no-underline hover:bg-surface-muted md:inline-flex"
+      >
+        <ArrowLeft class="size-3.5" aria-hidden="true" />
+        返回会话
+      </NuxtLink>
     </header>
 
     <div class="grid content-start gap-5">
@@ -97,10 +109,16 @@
 </template>
 
 <script setup lang="ts">
+import { ArrowLeft } from '@lucide/vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { AuthScope } from '~/types/auth'
 import { RuntimeFeatureFlag } from '~/types/app'
-import { LOGIN_ROUTE } from '~/types/routes'
+import {
+  CODEX_TASKS_ROUTE,
+  LOGIN_ROUTE,
+  buildCodexTaskRoute,
+  buildCodexTasksRoute,
+} from '~/types/routes'
 import type {
   ProjectExecutionOverrides,
   CodexWorkspaceExecutionPreferences,
@@ -152,6 +170,28 @@ const routeWorkspaceId = computed(() =>
     ? route.query.workspaceId
     : undefined,
 )
+const returnRoute = computed(() => {
+  const candidate = route.query.returnTo
+  if (
+    typeof candidate === 'string' &&
+    candidate.startsWith(`${CODEX_TASKS_ROUTE}/`) &&
+    !candidate.includes('\\')
+  ) {
+    return candidate
+  }
+  const thread = sessionStore.selectedThread
+  if (thread) {
+    return buildCodexTaskRoute(thread.upstream_thread_id, {
+      hostId: thread.host_id,
+      workspaceId: thread.workspace_id,
+    })
+  }
+  return buildCodexTasksRoute({
+    hostId: routeHostId.value ?? sessionStore.selectedHostId ?? undefined,
+    workspaceId:
+      routeWorkspaceId.value ?? sessionStore.selectedWorkspaceId ?? undefined,
+  })
+})
 const workspaceLabel = computed(() => {
   const workspace = draftContext.value
     ? sessionStore.projection.workspacesById[draftContext.value.workspaceId]
