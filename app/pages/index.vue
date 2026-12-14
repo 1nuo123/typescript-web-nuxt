@@ -3,123 +3,139 @@
     <PortalParticleField
       ref="particleField"
       :paused="particlesPaused"
-      :anchor="heroAnchor"
+      :anchor="orbAnchor"
     />
     <div class="home-veil" aria-hidden="true" />
 
     <div class="relative z-10 flex min-h-screen flex-col">
       <HomeTopNav hide-guest-login />
 
-      <main
-        class="flex flex-1 flex-col items-center justify-center px-4 pt-10 pb-8 sm:px-6"
-      >
+      <main class="flex flex-1 items-center px-4 py-8 sm:px-6 lg:px-10">
         <div
-          class="mx-auto grid w-full max-w-4xl justify-items-center gap-14 text-center sm:gap-20"
+          class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6"
         >
-          <section
-            ref="heroAnchor"
-            class="grid justify-items-center gap-6 sm:gap-7"
+          <!-- 左侧：标题排版与唯一工作区入口 -->
+          <div
+            class="order-2 flex flex-col items-start gap-8 text-left lg:order-1 lg:col-span-5"
           >
-            <span class="home-rise home-eyebrow" style="--d: 120ms">
-              <span class="relative flex size-1.5" aria-hidden="true">
-                <span
-                  class="absolute inline-flex size-full animate-ping rounded-full opacity-60"
-                  :class="statusDotClass"
-                />
-                <span
-                  class="relative inline-flex size-1.5 rounded-full"
-                  :class="statusDotClass"
-                />
-              </span>
-              <span>{{ statusLabel }}</span>
-              <template v-if="clockLabel">
-                <span class="h-2.5 w-px bg-line-strong" aria-hidden="true" />
-                <span class="tabular-nums text-ink-muted">{{
-                  clockLabel
-                }}</span>
-              </template>
-            </span>
-
-            <h1
-              class="home-rise home-headline m-0 text-[3.1rem] leading-[1.02] font-semibold tracking-[-0.05em] sm:text-[4.75rem] lg:text-[5.5rem]"
-              style="--d: 220ms"
-            >
-              首页工作台
-            </h1>
-
-            <p
-              class="home-rise m-0 max-w-md text-[0.95rem] leading-7 text-ink-muted sm:text-base"
-              style="--d: 340ms"
-            >
-              {{ heroSubtitle }}
-            </p>
-          </section>
-
-          <nav
-            class="grid w-full gap-3 sm:gap-4"
-            :class="entryGridClass"
-            aria-label="工作区入口"
-          >
-            <NuxtLink
-              v-for="(entry, index) in workspaceEntries"
-              :key="entry.to"
-              :to="entry.to"
-              :style="{
-                '--tone': entry.tone,
-                '--d': `${460 + index * 110}ms`,
-              }"
-              class="home-rise home-tile group"
-              @pointermove="handleTilePointerMove"
-              @pointerleave="handleTilePointerLeave"
-            >
-              <span class="home-tile__icon" aria-hidden="true">
-                <component :is="entry.icon" class="size-5" />
-              </span>
-
-              <span class="grid min-w-0 flex-1 gap-1 text-left">
-                <span class="flex items-center gap-2">
-                  <strong
-                    class="truncate text-[1.02rem] font-semibold tracking-tight text-ink"
-                  >
-                    {{ entry.title }}
-                  </strong>
-                  <kbd class="home-tile__kbd max-sm:hidden">{{
-                    index + 1
-                  }}</kbd>
+            <section class="grid justify-items-start gap-5 sm:gap-6">
+              <span class="home-rise home-eyebrow" style="--d: 100ms">
+                <span class="relative flex size-1.5" aria-hidden="true">
+                  <span
+                    class="absolute inline-flex size-full animate-ping rounded-full opacity-60"
+                    :class="statusDotClass"
+                  />
+                  <span
+                    class="relative inline-flex size-1.5 rounded-full"
+                    :class="statusDotClass"
+                  />
                 </span>
-                <span class="truncate text-[0.8125rem] text-ink-muted">
-                  {{ entry.description }}
-                </span>
+                <span>{{ statusLabel }}</span>
+                <template v-if="clockLabel">
+                  <span class="h-2.5 w-px bg-line-strong" aria-hidden="true" />
+                  <span class="tabular-nums text-ink-muted">{{
+                    clockLabel
+                  }}</span>
+                </template>
               </span>
 
-              <span class="home-tile__arrow" aria-hidden="true">
-                <ArrowUpRight class="size-4" />
-              </span>
-            </NuxtLink>
-          </nav>
+              <h1
+                class="home-rise home-headline m-0 text-[2.85rem] leading-[1.03] font-semibold tracking-[-0.045em] sm:text-[4rem] xl:text-[4.65rem]"
+                style="--d: 200ms"
+              >
+                首页工作台
+              </h1>
+
+              <p
+                class="home-rise m-0 max-w-md text-[0.95rem] leading-7 text-ink-muted sm:text-[1.02rem]"
+                style="--d: 310ms"
+              >
+                {{ heroSubtitle }}
+              </p>
+
+              <div
+                class="home-rise home-rule"
+                style="--d: 390ms"
+                aria-hidden="true"
+              />
+            </section>
+
+            <nav class="grid w-full max-w-md gap-3.5" aria-label="工作区入口">
+              <NuxtLink
+                v-for="(entry, index) in workspaceEntries"
+                :key="entry.to"
+                :to="entry.to"
+                :style="{
+                  '--tone': entry.tone,
+                  '--d': `${460 + index * 110}ms`,
+                }"
+                class="home-rise home-tile group"
+                @pointermove="handleTilePointerMove"
+                @pointerleave="handleTilePointerLeave"
+              >
+                <span class="home-tile__icon" aria-hidden="true">
+                  <component :is="entry.icon" class="size-5" />
+                </span>
+
+                <span class="grid min-w-0 flex-1 gap-1 text-left">
+                  <span class="flex items-center gap-2">
+                    <strong
+                      class="truncate text-[1.02rem] font-semibold tracking-tight text-ink"
+                    >
+                      {{ entry.title }}
+                    </strong>
+                    <kbd class="home-tile__kbd max-sm:hidden">{{
+                      index + 1
+                    }}</kbd>
+                  </span>
+                  <span class="truncate text-[0.8125rem] text-ink-muted">
+                    {{ entry.description }}
+                  </span>
+                </span>
+
+                <span class="home-tile__arrow" aria-hidden="true">
+                  <ArrowUpRight class="size-4" />
+                </span>
+              </NuxtLink>
+            </nav>
+          </div>
+
+          <!-- 右侧：WebGL 4 万光粒行星与分层星环专属视口锚点 -->
+          <div
+            ref="orbAnchor"
+            class="pointer-events-none order-1 h-64 w-full sm:h-80 lg:order-2 lg:col-span-7 lg:h-[min(70vh,620px)]"
+            aria-hidden="true"
+          />
         </div>
       </main>
 
-      <footer class="home-rise px-4 pb-6 sm:px-6" style="--d: 760ms">
+      <footer class="home-rise px-4 pb-6 sm:px-6 lg:px-10" style="--d: 720ms">
         <div
-          class="mx-auto flex w-fit items-center gap-3 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-muted uppercase"
+          class="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-muted uppercase"
         >
-          <span class="max-sm:hidden">轻点空白处 · 唤起星环涟漪</span>
-          <span
-            class="h-3 w-px bg-line-strong max-sm:hidden"
-            aria-hidden="true"
-          />
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 tracking-[0.14em] uppercase transition-colors hover:text-ink focus-visible:text-ink"
-            :aria-pressed="particlesPaused"
-            :title="particlesPaused ? '恢复动效' : '静默模式'"
-            @click="particlesPaused = !particlesPaused"
-          >
-            <Play v-if="particlesPaused" class="size-3" aria-hidden="true" />
-            <Pause v-else class="size-3" aria-hidden="true" />
-            <span>{{ particlesPaused ? '恢复动效' : '静默模式' }}</span>
-          </button>
+          <span class="max-sm:hidden">移动光标扰动磁场 · 轻点激发星环脉冲</span>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 tracking-[0.14em] uppercase transition-colors hover:bg-surface-muted/70 hover:text-ink focus-visible:text-ink"
+              @click="triggerOrbPulse"
+            >
+              <Sparkles class="size-3 text-accent" aria-hidden="true" />
+              <span>星环脉冲</span>
+            </button>
+            <span class="h-3 w-px bg-line-strong" aria-hidden="true" />
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 tracking-[0.14em] uppercase transition-colors hover:bg-surface-muted/70 hover:text-ink focus-visible:text-ink"
+              :aria-pressed="particlesPaused"
+              :title="particlesPaused ? '恢复动效' : '静默模式'"
+              @click="particlesPaused = !particlesPaused"
+            >
+              <Play v-if="particlesPaused" class="size-3" aria-hidden="true" />
+              <Pause v-else class="size-3" aria-hidden="true" />
+              <span>{{ particlesPaused ? '恢复动效' : '静默模式' }}</span>
+            </button>
+          </div>
         </div>
       </footer>
     </div>
@@ -133,6 +149,7 @@ import {
   Pause,
   Play,
   ShieldCheck,
+  Sparkles,
   TerminalSquare,
   UserPlus,
   UserRound,
@@ -161,7 +178,7 @@ const runtimeConfig = useRuntimeConfig()
 const authStore = useAuthStore()
 const particlesPaused = ref(false)
 const particleField = ref<{ pulseCenter: () => void } | null>(null)
-const heroAnchor = ref<HTMLElement | null>(null)
+const orbAnchor = ref<HTMLElement | null>(null)
 const clockLabel = ref('')
 
 const canOpenCodex = computed(
@@ -181,8 +198,8 @@ const statusDotClass = computed(() =>
 
 const heroSubtitle = computed(() =>
   authStore.isAuthenticated
-    ? '选择工作区，继续你的工作。'
-    : '一个安静而精密的数字工作空间。登录后开启完整能力。',
+    ? '选择目标工作区，即刻继续你的协同与观测。'
+    : '安静而精密的数字工作空间，登录后开启完整能力。',
 )
 
 interface WorkspaceEntry {
@@ -247,13 +264,6 @@ const workspaceEntries = computed<WorkspaceEntry[]>(() => {
   return entries
 })
 
-const entryGridClass = computed(() => {
-  const count = workspaceEntries.value.length
-  if (count === 1) return 'max-w-md grid-cols-1'
-  if (count === 2) return 'max-w-2xl grid-cols-1 sm:grid-cols-2'
-  return 'max-w-4xl grid-cols-1 sm:grid-cols-3'
-})
-
 const handleTilePointerMove = (event: PointerEvent) => {
   const target = event.currentTarget as HTMLElement | null
   if (!target) return
@@ -266,6 +276,13 @@ const handleTilePointerLeave = (event: PointerEvent) => {
   const target = event.currentTarget as HTMLElement | null
   target?.style.removeProperty('--mx')
   target?.style.removeProperty('--my')
+}
+
+const triggerOrbPulse = () => {
+  if (particlesPaused.value) {
+    particlesPaused.value = false
+  }
+  particleField.value?.pulseCenter()
 }
 
 const updateClock = () => {
@@ -308,30 +325,40 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-/* —— 舞台遮罩：四周暗角 + 细腻胶片颗粒，增加纵深与质感 —— */
+/* —— 舞台遮罩：右侧焦点的柔和暗角 + 细腻胶片颗粒 —— */
 .home-veil {
   position: fixed;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background: radial-gradient(
-    ellipse 75% 70% at 50% 42%,
-    transparent 46%,
-    color-mix(in srgb, var(--ui-canvas) 78%, transparent) 100%
+    ellipse 82% 76% at 50% 34%,
+    transparent 48%,
+    color-mix(in srgb, var(--ui-canvas) 74%, transparent) 100%
   );
+}
+
+@media (min-width: 1024px) {
+  .home-veil {
+    background: radial-gradient(
+      ellipse 72% 78% at 68% 50%,
+      transparent 46%,
+      color-mix(in srgb, var(--ui-canvas) 66%, transparent) 100%
+    );
+  }
 }
 
 .home-veil::after {
   content: '';
   position: absolute;
   inset: 0;
-  opacity: 0.05;
+  opacity: 0.045;
   mix-blend-mode: multiply;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 :root[data-theme='dark'] .home-veil::after {
-  opacity: 0.07;
+  opacity: 0.065;
   mix-blend-mode: screen;
 }
 
@@ -340,9 +367,9 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
-  border: 1px solid color-mix(in srgb, var(--ui-line) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ui-line) 84%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--ui-surface) 62%, transparent);
+  background: color-mix(in srgb, var(--ui-surface) 68%, transparent);
   padding: 0.375rem 0.875rem;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.6875rem;
@@ -351,6 +378,18 @@ onBeforeUnmount(() => {
   color: var(--ui-ink);
   backdrop-filter: blur(14px) saturate(1.2);
   -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* —— 精细铜金分界线 —— */
+.home-rule {
+  height: 1px;
+  width: 4.5rem;
+  background: linear-gradient(
+    90deg,
+    var(--ui-accent),
+    color-mix(in srgb, var(--ui-tech-iris) 65%, transparent) 55%,
+    transparent
+  );
 }
 
 /* —— 主标题：墨色基底上缓慢掠过的铜紫流光 —— */
@@ -385,7 +424,7 @@ onBeforeUnmount(() => {
   }
 }
 
-/* —— 入口磁贴：玻璃质感 + 追随光标的描边与内光 —— */
+/* —— 入口磁贴：精密光学玻璃 + 追随光标的描边与内光 —— */
 .home-tile {
   --mx: 50%;
   --my: -40%;
@@ -397,15 +436,15 @@ onBeforeUnmount(() => {
   gap: 1rem;
   overflow: hidden;
   border-radius: 1.125rem;
-  border: 1px solid color-mix(in srgb, var(--ui-line) 85%, transparent);
-  background: color-mix(in srgb, var(--ui-surface) 64%, transparent);
-  padding: 1.05rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--ui-line) 88%, transparent);
+  background: color-mix(in srgb, var(--ui-surface) 74%, transparent);
+  padding: 1.05rem 1.15rem;
   text-decoration: none;
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 55%, transparent) inset,
-    0 10px 30px -18px rgb(18 17 20 / 0.25);
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+    0 1px 0 color-mix(in srgb, #fff 60%, transparent) inset,
+    0 12px 32px -20px rgb(18 17 20 / 0.22);
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
   transition:
     transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -414,9 +453,10 @@ onBeforeUnmount(() => {
 }
 
 :root[data-theme='dark'] .home-tile {
+  background: color-mix(in srgb, var(--ui-surface) 64%, transparent);
   box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.05) inset,
-    0 18px 40px -22px rgb(0 0 0 / 0.8);
+    0 1px 0 rgb(255 255 255 / 0.06) inset,
+    0 18px 42px -22px rgb(0 0 0 / 0.82);
 }
 
 .home-tile::before,
@@ -428,7 +468,6 @@ onBeforeUnmount(() => {
   transition: opacity 320ms ease;
 }
 
-/* 光标描边 */
 .home-tile::before {
   inset: 0;
   z-index: 1;
@@ -448,25 +487,29 @@ onBeforeUnmount(() => {
     linear-gradient(#000 0 0);
 }
 
-/* 光标内光 */
 .home-tile::after {
   inset: 0;
   z-index: -1;
   background: radial-gradient(
     20rem circle at var(--mx) var(--my),
-    color-mix(in srgb, var(--tone) 12%, transparent),
+    color-mix(in srgb, var(--tone) 13%, transparent),
     transparent 60%
   );
 }
 
 .home-tile:hover,
 .home-tile:focus-visible {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--tone) 22%, var(--ui-line));
-  background: color-mix(in srgb, var(--ui-surface) 78%, transparent);
+  transform: translateY(-2px) translateX(2px);
+  border-color: color-mix(in srgb, var(--tone) 26%, var(--ui-line));
+  background: color-mix(in srgb, var(--ui-surface) 88%, transparent);
   box-shadow:
-    0 1px 0 color-mix(in srgb, #fff 55%, transparent) inset,
+    0 1px 0 color-mix(in srgb, #fff 60%, transparent) inset,
     0 24px 48px -24px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
+:root[data-theme='dark'] .home-tile:hover,
+:root[data-theme='dark'] .home-tile:focus-visible {
+  background: color-mix(in srgb, var(--ui-surface) 78%, transparent);
 }
 
 .home-tile:hover::before,
@@ -489,14 +532,14 @@ onBeforeUnmount(() => {
   height: 2.75rem;
   border-radius: 0.875rem;
   color: var(--tone);
-  border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tone) 24%, transparent);
   background:
     radial-gradient(
       circle at 30% 20%,
       color-mix(in srgb, var(--tone) 22%, transparent),
       transparent 70%
     ),
-    color-mix(in srgb, var(--tone) 7%, var(--ui-surface));
+    color-mix(in srgb, var(--tone) 8%, var(--ui-surface));
   transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -511,7 +554,7 @@ onBeforeUnmount(() => {
   height: 1.15rem;
   border-radius: 0.3rem;
   border: 1px solid var(--ui-line);
-  background: color-mix(in srgb, var(--ui-surface-muted) 70%, transparent);
+  background: color-mix(in srgb, var(--ui-surface-muted) 72%, transparent);
   padding-inline: 0.25rem;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.625rem;

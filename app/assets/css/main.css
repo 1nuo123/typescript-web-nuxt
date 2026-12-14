@@ -199,6 +199,15 @@
       );
   }
 
+  /* 首页独立光粒星球舞台：隐藏背景细网格并柔化顶部环境光斑，避免与星球竞争焦点 */
+  .portal-ambient:has(.home-stage)::after {
+    display: none;
+  }
+
+  .portal-ambient:has(.home-stage)::before {
+    opacity: 0.38;
+  }
+
   .portal-card-prism {
     position: relative;
     overflow: hidden;
