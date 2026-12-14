@@ -7,7 +7,7 @@
         <PageContainer
           eyebrow="Account"
           title="个人中心"
-          description="查看当前登录账号的基础身份、角色授权上下文，并快速跳转至可用工作区。"
+          description="查看当前登录账号的基础身份、角色授权上下文与会话操作。"
         >
           <template #actions>
             <BaseButton
@@ -18,25 +18,6 @@
             >
               <Home class="size-4" aria-hidden="true" />
               <span>返回首页</span>
-            </BaseButton>
-            <BaseButton
-              v-if="canOpenCodex"
-              size="sm"
-              type="button"
-              @click="navigateTo(CODEX_TASKS_ROUTE)"
-            >
-              <TerminalSquare class="size-4" aria-hidden="true" />
-              <span>打开 Codex Remote</span>
-            </BaseButton>
-            <BaseButton
-              v-if="authStore.isAdmin"
-              :variant="canOpenCodex ? 'secondary' : 'primary'"
-              size="sm"
-              type="button"
-              @click="navigateTo(ADMIN_ROUTE_PREFIX)"
-            >
-              <ShieldCheck class="size-4" aria-hidden="true" />
-              <span>进入后台</span>
             </BaseButton>
           </template>
 
@@ -220,10 +201,10 @@
                   <h2
                     class="m-0 text-[0.95rem] font-semibold tracking-tight text-ink"
                   >
-                    工作区快捷入口
+                    可用工作区
                   </h2>
                   <p class="mt-0.5 mb-0 text-xs leading-relaxed text-ink-muted">
-                    根据当前会话能力自动匹配可进入的功能区域。
+                    根据当前权限提供的功能直达入口。
                   </p>
                 </div>
               </header>
@@ -258,6 +239,12 @@
                     aria-hidden="true"
                   />
                 </NuxtLink>
+                <p
+                  v-if="!workspaceEntries.length"
+                  class="m-0 px-2 py-4 text-center text-xs text-ink-muted"
+                >
+                  当前账号暂无额外工作区入口
+                </p>
               </div>
 
               <footer
@@ -334,14 +321,6 @@ const canOpenCodex = computed(
 )
 
 const workspaceEntries = computed(() => [
-  {
-    title: '首页工作台',
-    description: '返回平台统一门户总览与实时会话面板',
-    to: PUBLIC_HOME_ROUTE,
-    icon: Home,
-    toneVar: 'var(--ui-tech-iris)',
-    iconClass: 'border-tech-iris/25 bg-tech-iris-soft text-tech-iris',
-  },
   ...(canOpenCodex.value
     ? [
         {

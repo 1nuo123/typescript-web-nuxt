@@ -234,8 +234,8 @@
     opacity: 0;
     transition: opacity 240ms ease;
     background: radial-gradient(
-      20rem 14rem at 100% 0%,
-      color-mix(in srgb, var(--card-tone, var(--ui-accent)) 11%, transparent),
+      18rem 14rem at var(--mx, 85%) var(--my, 15%),
+      color-mix(in srgb, var(--card-tone, var(--ui-accent)) 14%, transparent),
       transparent 70%
     );
   }
