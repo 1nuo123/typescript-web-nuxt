@@ -21,10 +21,13 @@
           @click="$emit('close')"
         >
           <span
-            class="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-canvas shadow-[0_3px_10px_color-mix(in_srgb,var(--ui-primary)_20%,transparent)]"
+            class="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-primary text-canvas shadow-[0_3px_10px_color-mix(in_srgb,var(--ui-primary)_20%,transparent)] ring-1 ring-inset ring-white/15"
             aria-hidden="true"
           >
-            <PanelsTopLeft class="size-4" />
+            <span
+              class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,color-mix(in_srgb,var(--ui-accent)_55%,transparent),transparent_62%)]"
+            />
+            <PanelsTopLeft class="relative size-4" />
           </span>
           <span class="grid min-w-0">
             <span

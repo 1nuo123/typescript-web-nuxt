@@ -35,19 +35,22 @@
       <NuxtLink
         v-for="item in visibleModules"
         :key="item.to"
-        class="group flex min-h-36 min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 no-underline shadow-card transition-[border-color,box-shadow,transform,background-color] duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:bg-elevated hover:shadow-pop lg:col-span-4"
+        :style="{ '--card-tone': moduleToneVar(item.to) }"
+        class="portal-workspace-card group flex min-h-36 min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-surface p-5 no-underline shadow-card transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-elevated hover:shadow-pop lg:col-span-4"
         :to="item.to"
       >
-        <div class="flex items-start justify-between gap-3">
+        <div class="relative flex items-start justify-between gap-3">
           <span
-            class="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-surface-muted text-ink transition-colors group-hover:border-primary/15 group-hover:bg-primary group-hover:text-canvas"
+            class="grid size-10 shrink-0 place-items-center rounded-xl border transition-transform duration-200 group-hover:scale-[1.04]"
+            :class="moduleIconClass(item.to)"
             aria-hidden="true"
           >
             <component :is="moduleIcon(item.to)" class="size-[1.125rem]" />
           </span>
           <span class="inline-flex items-center gap-1.5">
             <span
-              class="rounded-full bg-surface-muted px-2.5 py-0.5 text-[0.6875rem] font-medium text-ink-muted"
+              class="rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-semibold"
+              :class="moduleTagClass(item.to)"
             >
               {{ moduleTag(item.to) }}
             </span>
@@ -58,7 +61,7 @@
           </span>
         </div>
 
-        <div class="grid gap-1">
+        <div class="relative grid gap-1">
           <h2 class="m-0 text-base font-semibold tracking-tight text-ink">
             {{ item.title }}
           </h2>
@@ -112,5 +115,31 @@ const moduleIcon = (to: string) => {
 
 const moduleTag = (to: string) => {
   return to === ADMIN_OPS_ROUTE ? '运维控制面' : '业务后台'
+}
+
+const moduleToneVar = (to: string) => {
+  if (to === ADMIN_AUDIT_ROUTE) return 'var(--ui-accent)'
+  if (to === ADMIN_OPS_ROUTE) return 'var(--ui-tech-jade)'
+  return 'var(--ui-tech-iris)'
+}
+
+const moduleIconClass = (to: string) => {
+  if (to === ADMIN_AUDIT_ROUTE) {
+    return 'border-accent/25 bg-accent-soft text-accent'
+  }
+  if (to === ADMIN_OPS_ROUTE) {
+    return 'border-tech-jade/25 bg-tech-jade-soft text-tech-jade'
+  }
+  return 'border-tech-iris/25 bg-tech-iris-soft text-tech-iris'
+}
+
+const moduleTagClass = (to: string) => {
+  if (to === ADMIN_AUDIT_ROUTE) {
+    return 'border-accent/20 bg-accent-soft/75 text-accent'
+  }
+  if (to === ADMIN_OPS_ROUTE) {
+    return 'border-tech-jade/20 bg-tech-jade-soft/75 text-tech-jade'
+  }
+  return 'border-tech-iris/20 bg-tech-iris-soft/75 text-tech-iris'
 }
 </script>

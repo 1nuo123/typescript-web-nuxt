@@ -6,44 +6,52 @@
  */
 :root {
   color-scheme: light;
-  --ui-canvas: #f6f7f9;
+  --ui-canvas: #f8f7f5;
   --ui-elevated: #ffffff;
   --ui-surface: #ffffff;
-  --ui-surface-muted: #f0f2f5;
-  --ui-ink: #111318;
-  --ui-ink-muted: #5c6370;
-  --ui-line: #e4e7ec;
-  --ui-line-strong: #cfd4dc;
-  --ui-primary: #14171f;
-  --ui-primary-strong: #090b10;
-  --ui-primary-soft: #eceff4;
-  --ui-accent: #2563eb;
-  --ui-accent-soft: #edf3ff;
-  --ui-success: #0d7a4e;
-  --ui-success-soft: #e6f6ef;
-  --ui-warning: #b45309;
-  --ui-warning-soft: #fef3c7;
+  --ui-surface-muted: #f2f0ec;
+  --ui-ink: #121114;
+  --ui-ink-muted: #5d5c66;
+  --ui-line: #e7e4de;
+  --ui-line-strong: #d3cec5;
+  --ui-primary: #17161b;
+  --ui-primary-strong: #09080c;
+  --ui-primary-soft: #eeeae3;
+  --ui-accent: #c4582a;
+  --ui-accent-soft: #fbeee7;
+  --ui-tech-jade: #0d8267;
+  --ui-tech-jade-soft: #e6f6f1;
+  --ui-tech-iris: #6d4cd9;
+  --ui-tech-iris-soft: #f1edfc;
+  --ui-success: #0d8267;
+  --ui-success-soft: #e6f6f1;
+  --ui-warning: #b85c0a;
+  --ui-warning-soft: #fef3df;
   --ui-danger: #d92d20;
   --ui-danger-soft: #fee4e2;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --ui-canvas: #0d0f12;
-  --ui-elevated: #14171c;
-  --ui-surface: #171a20;
-  --ui-surface-muted: #21252e;
-  --ui-ink: #f3f4f6;
-  --ui-ink-muted: #98a1b0;
-  --ui-line: #262b35;
-  --ui-line-strong: #39404f;
-  --ui-primary: #f3f4f6;
+  --ui-canvas: #0c0c0f;
+  --ui-elevated: #131318;
+  --ui-surface: #16161c;
+  --ui-surface-muted: #202028;
+  --ui-ink: #f4f3f0;
+  --ui-ink-muted: #9b99a6;
+  --ui-line: #272731;
+  --ui-line-strong: #3b3a48;
+  --ui-primary: #f4f3f0;
   --ui-primary-strong: #ffffff;
-  --ui-primary-soft: #262b36;
-  --ui-accent: #7aa2f7;
-  --ui-accent-soft: #1c2740;
-  --ui-success: #4ade80;
-  --ui-success-soft: #132e22;
+  --ui-primary-soft: #25242f;
+  --ui-accent: #ee8959;
+  --ui-accent-soft: #2e1d16;
+  --ui-tech-jade: #34d399;
+  --ui-tech-jade-soft: #112a23;
+  --ui-tech-iris: #a78bfa;
+  --ui-tech-iris-soft: #211a36;
+  --ui-success: #34d399;
+  --ui-success-soft: #112a23;
   --ui-warning: #f5b851;
   --ui-warning-soft: #3a2a14;
   --ui-danger: #f97066;
@@ -71,6 +79,10 @@
   --color-primary-soft: var(--ui-primary-soft);
   --color-accent: var(--ui-accent);
   --color-accent-soft: var(--ui-accent-soft);
+  --color-tech-jade: var(--ui-tech-jade);
+  --color-tech-jade-soft: var(--ui-tech-jade-soft);
+  --color-tech-iris: var(--ui-tech-iris);
+  --color-tech-iris-soft: var(--ui-tech-iris-soft);
   --color-success: var(--ui-success);
   --color-success-soft: var(--ui-success-soft);
   --color-warning: var(--ui-warning);
@@ -79,9 +91,9 @@
   --color-danger-soft: var(--ui-danger-soft);
 
   --shadow-card:
-    0 1px 2px rgb(16 24 40 / 0.04), 0 6px 20px rgb(16 24 40 / 0.03);
+    0 1px 2px rgb(18 17 20 / 0.04), 0 8px 24px rgb(18 17 20 / 0.035);
   --shadow-pop:
-    0 16px 40px rgb(16 24 40 / 0.12), 0 4px 12px rgb(16 24 40 / 0.05);
+    0 18px 44px rgb(18 17 20 / 0.11), 0 4px 12px rgb(18 17 20 / 0.045);
 
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
 
@@ -94,11 +106,214 @@
 
 @layer components {
   .portal-ambient {
-    background-image: radial-gradient(
-      64rem 28rem at 50% -6rem,
-      color-mix(in srgb, var(--ui-accent) 7%, transparent),
-      transparent 72%
+    position: relative;
+    isolation: isolate;
+  }
+
+  .portal-ambient::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(
+        48rem 26rem at 14% -4%,
+        color-mix(in srgb, var(--ui-accent) 13%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        42rem 24rem at 86% 2%,
+        color-mix(in srgb, var(--ui-tech-jade) 11%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        36rem 22rem at 54% -6%,
+        color-mix(in srgb, var(--ui-tech-iris) 9%, transparent),
+        transparent 74%
+      );
+  }
+
+  .portal-ambient::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--ui-ink) 4.2%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--ui-ink) 4.2%, transparent) 1px,
+        transparent 1px
+      );
+    background-size: 40px 40px;
+    mask-image: radial-gradient(
+      ellipse 82% 54% at 50% 0%,
+      rgb(0 0 0 / 0.9) 0%,
+      rgb(0 0 0 / 0.25) 55%,
+      transparent 100%
     );
+    -webkit-mask-image: radial-gradient(
+      ellipse 82% 54% at 50% 0%,
+      rgb(0 0 0 / 0.9) 0%,
+      rgb(0 0 0 / 0.25) 55%,
+      transparent 100%
+    );
+  }
+
+  :root[data-theme='dark'] .portal-ambient::before {
+    background:
+      radial-gradient(
+        48rem 26rem at 14% -4%,
+        color-mix(in srgb, var(--ui-accent) 17%, transparent),
+        transparent 70%
+      ),
+      radial-gradient(
+        42rem 24rem at 86% 2%,
+        color-mix(in srgb, var(--ui-tech-jade) 14%, transparent),
+        transparent 72%
+      ),
+      radial-gradient(
+        36rem 22rem at 54% -6%,
+        color-mix(in srgb, var(--ui-tech-iris) 14%, transparent),
+        transparent 74%
+      );
+  }
+
+  :root[data-theme='dark'] .portal-ambient::after {
+    background-image:
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--ui-ink) 5.5%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--ui-ink) 5.5%, transparent) 1px,
+        transparent 1px
+      );
+  }
+
+  .portal-card-prism {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .portal-card-prism::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 1.5px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 4%,
+      color-mix(in srgb, var(--ui-accent) 62%, transparent) 26%,
+      color-mix(in srgb, var(--ui-tech-iris) 54%, transparent) 54%,
+      color-mix(in srgb, var(--ui-tech-jade) 62%, transparent) 80%,
+      transparent 96%
+    );
+  }
+
+  .portal-workspace-card {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .portal-workspace-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 240ms ease;
+    background: radial-gradient(
+      20rem 14rem at 100% 0%,
+      color-mix(in srgb, var(--card-tone, var(--ui-accent)) 11%, transparent),
+      transparent 70%
+    );
+  }
+
+  .portal-workspace-card:hover::before {
+    opacity: 1;
+  }
+
+  .portal-workspace-card::after {
+    content: '';
+    position: absolute;
+    inset-inline: 1.25rem;
+    top: 0;
+    height: 1.5px;
+    pointer-events: none;
+    opacity: 0.45;
+    transition:
+      opacity 200ms ease,
+      inset-inline 200ms ease;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--card-tone, var(--ui-accent)),
+      transparent
+    );
+  }
+
+  .portal-workspace-card:hover::after {
+    opacity: 0.95;
+    inset-inline: 0.5rem;
+  }
+
+  .portal-signal-track {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .portal-signal-beam {
+    position: absolute;
+    inset-block: 0;
+    width: 38%;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--ui-accent),
+      var(--ui-tech-jade),
+      transparent
+    );
+    animation: portal-signal-travel 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  @keyframes portal-signal-travel {
+    0% {
+      transform: translateX(-110%);
+      opacity: 0;
+    }
+    20% {
+      opacity: 0.95;
+    }
+    80% {
+      opacity: 0.95;
+    }
+    100% {
+      transform: translateX(310%);
+      opacity: 0;
+    }
+  }
+
+  .portal-headline-metal {
+    background: linear-gradient(
+      115deg,
+      var(--ui-ink) 0%,
+      var(--ui-ink) 56%,
+      var(--ui-accent) 100%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .admin-toolbar {

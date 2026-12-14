@@ -40,17 +40,20 @@
             </BaseButton>
           </template>
 
-          <!-- 顶部账号概览横幅 -->
+          <!-- 顶部光感账号概览横幅 -->
           <section
-            class="flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-surface p-5 shadow-card sm:p-6"
+            class="portal-card-prism flex flex-wrap items-center justify-between gap-5 rounded-2xl border border-line bg-surface/92 p-5 shadow-pop backdrop-blur-xl sm:p-6"
             aria-label="账号摘要"
           >
             <div class="flex min-w-0 items-center gap-4">
               <span
-                class="grid size-14 shrink-0 place-items-center rounded-2xl bg-primary text-lg font-bold tracking-tight text-canvas shadow-[0_4px_14px_color-mix(in_srgb,var(--ui-primary)_22%,transparent)]"
+                class="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-2xl bg-primary text-lg font-bold tracking-tight text-canvas shadow-[0_6px_18px_color-mix(in_srgb,var(--ui-primary)_22%,transparent)] ring-1 ring-inset ring-white/15"
                 aria-hidden="true"
               >
-                {{ userInitials }}
+                <span
+                  class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,color-mix(in_srgb,var(--ui-accent)_60%,transparent),transparent_64%)]"
+                />
+                <span class="relative">{{ userInitials }}</span>
               </span>
               <div class="grid min-w-0 gap-1.5">
                 <div class="flex flex-wrap items-center gap-2">
@@ -95,27 +98,35 @@
               class="flex items-center gap-6 max-sm:w-full max-sm:justify-between max-sm:border-t max-sm:border-line max-sm:pt-4"
             >
               <div class="grid gap-0.5 text-right max-sm:text-left">
-                <span class="text-xs text-ink-muted">已绑定角色</span>
-                <strong class="text-base font-bold text-ink tabular-nums">
+                <span
+                  class="font-mono text-[0.65rem] tracking-wider uppercase text-ink-muted"
+                >
+                  Roles
+                </span>
+                <strong class="text-lg font-bold text-ink tabular-nums">
                   {{ principal?.roles.length ?? 0 }}
                 </strong>
               </div>
               <div class="h-8 w-px bg-line" aria-hidden="true" />
               <div class="grid gap-0.5 text-right max-sm:text-left">
-                <span class="text-xs text-ink-muted">生效 Scope</span>
-                <strong class="text-base font-bold text-ink tabular-nums">
+                <span
+                  class="font-mono text-[0.65rem] tracking-wider uppercase text-ink-muted"
+                >
+                  Scopes
+                </span>
+                <strong class="text-lg font-bold text-accent tabular-nums">
                   {{ principal?.scopes.length ?? 0 }}
                 </strong>
               </div>
             </div>
           </section>
 
-          <!-- 双栏详情与工作区入口 -->
+          <!-- 双栏详情与色彩分区工作区入口 -->
           <div
             class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]"
           >
             <article
-              class="grid overflow-hidden rounded-2xl border border-line bg-surface shadow-card"
+              class="grid overflow-hidden rounded-2xl border border-line bg-surface/92 shadow-card backdrop-blur-md"
             >
               <header
                 class="flex items-start justify-between gap-4 border-b border-line bg-surface-muted/40 px-5 py-4"
@@ -188,7 +199,7 @@
                       <span
                         v-for="scope in principal.scopes"
                         :key="scope"
-                        class="inline-flex items-center rounded-md border border-line bg-surface-muted/75 px-2 py-0.5 font-mono text-xs text-ink"
+                        class="inline-flex items-center rounded-md border border-tech-iris/20 bg-tech-iris-soft/65 px-2 py-0.5 font-mono text-xs text-tech-iris"
                       >
                         {{ scope }}
                       </span>
@@ -200,7 +211,7 @@
             </article>
 
             <article
-              class="grid overflow-hidden rounded-2xl border border-line bg-surface shadow-card"
+              class="grid overflow-hidden rounded-2xl border border-line bg-surface/92 shadow-card backdrop-blur-md"
             >
               <header
                 class="flex items-start justify-between gap-4 border-b border-line bg-surface-muted/40 px-5 py-4"
@@ -222,15 +233,17 @@
                   v-for="entry in workspaceEntries"
                   :key="entry.to"
                   :to="entry.to"
-                  class="group flex items-center gap-3.5 rounded-xl border border-line bg-surface p-3.5 no-underline transition-[border-color,background-color,box-shadow] hover:border-line-strong hover:bg-surface-muted/45 hover:shadow-card"
+                  :style="{ '--card-tone': entry.toneVar }"
+                  class="portal-workspace-card group flex items-center gap-3.5 rounded-xl border border-line bg-surface p-3.5 no-underline transition-[border-color,background-color,box-shadow,transform] hover:-translate-y-px hover:border-line-strong hover:bg-elevated hover:shadow-card"
                 >
                   <span
-                    class="grid size-9.5 shrink-0 place-items-center rounded-lg border border-line bg-surface-muted text-ink transition-colors group-hover:bg-primary group-hover:text-canvas"
+                    class="relative grid size-9.5 shrink-0 place-items-center rounded-lg border transition-transform duration-200 group-hover:scale-[1.04]"
+                    :class="entry.iconClass"
                     aria-hidden="true"
                   >
                     <component :is="entry.icon" class="size-4" />
                   </span>
-                  <span class="min-w-0 flex-1">
+                  <span class="relative min-w-0 flex-1">
                     <strong
                       class="block truncate text-sm font-semibold text-ink"
                     >
@@ -241,7 +254,7 @@
                     </span>
                   </span>
                   <ArrowUpRight
-                    class="size-4 shrink-0 text-ink-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
+                    class="relative size-4 shrink-0 text-ink-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
                     aria-hidden="true"
                   />
                 </NuxtLink>
@@ -323,9 +336,11 @@ const canOpenCodex = computed(
 const workspaceEntries = computed(() => [
   {
     title: '首页工作台',
-    description: '返回平台统一门户总览与会话面板',
+    description: '返回平台统一门户总览与实时会话面板',
     to: PUBLIC_HOME_ROUTE,
     icon: Home,
+    toneVar: 'var(--ui-tech-iris)',
+    iconClass: 'border-tech-iris/25 bg-tech-iris-soft text-tech-iris',
   },
   ...(canOpenCodex.value
     ? [
@@ -334,6 +349,8 @@ const workspaceEntries = computed(() => [
           description: '进入远程开发工作台，管理主机与会话',
           to: CODEX_TASKS_ROUTE,
           icon: TerminalSquare,
+          toneVar: 'var(--ui-accent)',
+          iconClass: 'border-accent/25 bg-accent-soft text-accent',
         },
       ]
     : []),
@@ -344,6 +361,8 @@ const workspaceEntries = computed(() => [
           description: '管理管理员用户、角色权限、审计与运维状态',
           to: ADMIN_ROUTE_PREFIX,
           icon: ShieldCheck,
+          toneVar: 'var(--ui-tech-jade)',
+          iconClass: 'border-tech-jade/25 bg-tech-jade-soft text-tech-jade',
         },
       ]
     : []),

@@ -1,14 +1,15 @@
 <template>
   <section
-    class="grid gap-6 rounded-2xl border border-line bg-surface p-6 shadow-pop sm:p-8"
+    class="portal-card-prism grid gap-6 rounded-2xl border border-line bg-surface/92 p-6 shadow-pop backdrop-blur-xl sm:p-8"
     :aria-labelledby="titleId"
   >
     <div class="grid gap-2">
       <p
         v-if="eyebrow"
-        class="m-0 inline-flex w-fit items-center rounded-full border border-line bg-surface-muted px-2.5 py-0.5 text-[0.7rem] font-semibold tracking-wider uppercase text-ink-muted"
+        class="m-0 inline-flex w-fit items-center gap-1.5 rounded-full border border-accent/20 bg-accent-soft/70 px-2.5 py-0.5 text-[0.7rem] font-semibold tracking-wider uppercase text-accent"
       >
-        {{ eyebrow }}
+        <span class="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+        <span>{{ eyebrow }}</span>
       </p>
       <h1
         :id="titleId"
