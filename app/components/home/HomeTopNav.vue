@@ -1,8 +1,10 @@
 <template>
   <header
-    class="home-top-nav sticky top-0 z-30 border-b bg-elevated/78 px-4 backdrop-blur-xl transition-[border-color,box-shadow,background-color] duration-200 sm:px-6"
+    class="home-top-nav sticky top-0 z-30 border-b px-4 transition-[border-color,box-shadow,background-color] duration-300 sm:px-6"
     :class="
-      isScrolled ? 'border-line shadow-card' : 'border-transparent shadow-none'
+      isScrolled
+        ? 'border-line shadow-card bg-elevated/78 backdrop-blur-xl'
+        : 'border-transparent shadow-none bg-transparent'
     "
   >
     <div
@@ -58,7 +60,7 @@
         </div>
 
         <BaseButton
-          v-if="!authStore.isAuthenticated"
+          v-if="!authStore.isAuthenticated && !hideGuestLogin"
           variant="primary"
           size="sm"
           type="button"
@@ -68,7 +70,7 @@
           登录
         </BaseButton>
         <HomeTopNavUserMenu
-          v-else
+          v-else-if="authStore.isAuthenticated"
           :username="currentUsername"
           :logout-pending="logoutPending"
           @account="goToAccount"
@@ -85,6 +87,14 @@ import type { ThemePreference } from '~/types/app'
 import { ACCOUNT_ROUTE, LOGIN_ROUTE, PUBLIC_HOME_ROUTE } from '~/types/routes'
 
 const HOME_NAV_SCROLL_THRESHOLD = 4
+
+withDefaults(
+  defineProps<{
+    /** 页面自身已提供登录入口时隐藏顶栏登录按钮，避免重复入口 */
+    hideGuestLogin?: boolean
+  }>(),
+  { hideGuestLogin: false },
+)
 
 const runtimeConfig = useRuntimeConfig()
 const authStore = useAuthStore()

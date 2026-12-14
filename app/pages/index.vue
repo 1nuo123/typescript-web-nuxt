@@ -1,127 +1,119 @@
 <template>
-  <div class="relative min-h-screen overflow-x-clip">
-    <PortalParticleField ref="particleField" :paused="particlesPaused" />
+  <div class="home-stage relative min-h-screen overflow-x-clip">
+    <PortalParticleField
+      ref="particleField"
+      :paused="particlesPaused"
+      :anchor="heroAnchor"
+    />
+    <div class="home-veil" aria-hidden="true" />
 
     <div class="relative z-10 flex min-h-screen flex-col">
-      <HomeTopNav />
+      <HomeTopNav hide-guest-login />
 
       <main
-        class="flex flex-1 flex-col items-center justify-center px-4 py-12 sm:px-6 lg:py-16"
+        class="flex flex-1 flex-col items-center justify-center px-4 pt-10 pb-8 sm:px-6"
       >
         <div
-          class="mx-auto grid w-full max-w-4xl justify-items-center gap-10 text-center sm:gap-12"
+          class="mx-auto grid w-full max-w-4xl justify-items-center gap-14 text-center sm:gap-20"
         >
-          <!-- 极简主标题区 -->
-          <section class="grid justify-items-center gap-5">
-            <span
-              class="inline-flex items-center gap-2 rounded-full border border-line bg-surface/82 px-3.5 py-1.5 text-xs font-medium text-ink shadow-[0_2px_12px_rgb(18_17_20/0.04)] backdrop-blur-xl"
-            >
-              <span class="relative flex size-2" aria-hidden="true">
+          <section
+            ref="heroAnchor"
+            class="grid justify-items-center gap-6 sm:gap-7"
+          >
+            <span class="home-rise home-eyebrow" style="--d: 120ms">
+              <span class="relative flex size-1.5" aria-hidden="true">
                 <span
-                  class="absolute inline-flex size-full animate-ping rounded-full opacity-55"
-                  :class="
-                    authStore.isAuthenticated ? 'bg-tech-jade' : 'bg-accent'
-                  "
+                  class="absolute inline-flex size-full animate-ping rounded-full opacity-60"
+                  :class="statusDotClass"
                 />
                 <span
-                  class="relative inline-flex size-2 rounded-full"
-                  :class="
-                    authStore.isAuthenticated ? 'bg-tech-jade' : 'bg-accent'
-                  "
+                  class="relative inline-flex size-1.5 rounded-full"
+                  :class="statusDotClass"
                 />
               </span>
-              <span class="font-mono text-[0.7rem] tracking-widest uppercase">
-                {{
-                  authStore.isAuthenticated
-                    ? 'WORKSPACE ONLINE'
-                    : 'WORKSPACE PORTAL'
-                }}
-              </span>
+              <span>{{ statusLabel }}</span>
+              <template v-if="clockLabel">
+                <span class="h-2.5 w-px bg-line-strong" aria-hidden="true" />
+                <span class="tabular-nums text-ink-muted">{{
+                  clockLabel
+                }}</span>
+              </template>
             </span>
 
             <h1
-              class="portal-headline-metal m-0 text-[2.65rem] font-bold leading-[1.06] tracking-[-0.04em] sm:text-[3.75rem]"
+              class="home-rise home-headline m-0 text-[3.1rem] leading-[1.02] font-semibold tracking-[-0.05em] sm:text-[4.75rem] lg:text-[5.5rem]"
+              style="--d: 220ms"
             >
               首页工作台
             </h1>
 
             <p
-              class="m-0 max-w-lg text-[0.975rem] leading-7 text-ink-muted sm:text-[1.025rem]"
+              class="home-rise m-0 max-w-md text-[0.95rem] leading-7 text-ink-muted sm:text-base"
+              style="--d: 340ms"
             >
               {{ heroSubtitle }}
             </p>
           </section>
 
-          <!-- 唯一功能入口坞：无重复按钮，每项能力仅保留一处精准直达 -->
-          <section
-            class="grid w-full gap-4"
+          <nav
+            class="grid w-full gap-3 sm:gap-4"
             :class="entryGridClass"
             aria-label="工作区入口"
           >
             <NuxtLink
-              v-for="entry in workspaceEntries"
+              v-for="(entry, index) in workspaceEntries"
               :key="entry.to"
               :to="entry.to"
-              :style="{ '--card-tone': entry.toneVar }"
-              class="portal-card-prism portal-workspace-card group flex min-h-42 min-w-0 flex-col justify-between gap-6 rounded-2xl border border-line/90 bg-surface/84 p-6 text-left no-underline shadow-card backdrop-blur-xl transition-[border-color,box-shadow,transform,background-color] duration-200 hover:-translate-y-1 hover:border-line-strong hover:bg-elevated/95 hover:shadow-pop"
-              @pointermove="handleCardPointerMove"
+              :style="{
+                '--tone': entry.tone,
+                '--d': `${460 + index * 110}ms`,
+              }"
+              class="home-rise home-tile group"
+              @pointermove="handleTilePointerMove"
+              @pointerleave="handleTilePointerLeave"
             >
-              <div class="relative flex items-start justify-between gap-3">
-                <span
-                  class="grid size-12 shrink-0 place-items-center rounded-xl border transition-transform duration-200 group-hover:scale-105"
-                  :class="entry.iconBadgeClass"
-                  aria-hidden="true"
-                >
-                  <component :is="entry.icon" class="size-5.5" />
-                </span>
-                <span class="inline-flex items-center gap-2">
-                  <span
-                    class="rounded-full border px-2.5 py-0.5 font-mono text-[0.6875rem] font-medium"
-                    :class="entry.tagClass"
-                  >
-                    {{ entry.tag }}
-                  </span>
-                  <ArrowUpRight
-                    class="size-4 shrink-0 text-ink-muted transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
-                    aria-hidden="true"
-                  />
-                </span>
-              </div>
+              <span class="home-tile__icon" aria-hidden="true">
+                <component :is="entry.icon" class="size-5" />
+              </span>
 
-              <div class="relative grid min-w-0 gap-1.5">
-                <strong
-                  class="truncate text-lg font-semibold tracking-tight text-ink"
-                >
-                  {{ entry.title }}
-                </strong>
-                <span class="text-sm leading-relaxed text-ink-muted">
+              <span class="grid min-w-0 flex-1 gap-1 text-left">
+                <span class="flex items-center gap-2">
+                  <strong
+                    class="truncate text-[1.02rem] font-semibold tracking-tight text-ink"
+                  >
+                    {{ entry.title }}
+                  </strong>
+                  <kbd class="home-tile__kbd max-sm:hidden">{{
+                    index + 1
+                  }}</kbd>
+                </span>
+                <span class="truncate text-[0.8125rem] text-ink-muted">
                   {{ entry.description }}
                 </span>
-              </div>
+              </span>
+
+              <span class="home-tile__arrow" aria-hidden="true">
+                <ArrowUpRight class="size-4" />
+              </span>
             </NuxtLink>
-          </section>
+          </nav>
         </div>
       </main>
 
-      <!-- 底部轻盈粒子互动控制条 -->
-      <footer class="px-4 pb-6 sm:px-6">
+      <footer class="home-rise px-4 pb-6 sm:px-6" style="--d: 760ms">
         <div
-          class="mx-auto flex w-fit flex-wrap items-center justify-center gap-2 rounded-full border border-line/85 bg-surface/78 px-3.5 py-1.5 text-xs text-ink-muted shadow-[0_2px_12px_rgb(18_17_20/0.04)] backdrop-blur-xl"
+          class="mx-auto flex w-fit items-center gap-3 font-mono text-[0.6875rem] tracking-[0.14em] text-ink-muted uppercase"
         >
-          <span class="max-sm:hidden">移动光标或轻点空白处，与光粒互动</span>
-          <span class="h-3 w-px bg-line max-sm:hidden" aria-hidden="true" />
+          <span class="max-sm:hidden">轻点空白处 · 唤起星环涟漪</span>
+          <span
+            class="h-3 w-px bg-line-strong max-sm:hidden"
+            aria-hidden="true"
+          />
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium text-ink transition-colors hover:bg-surface-muted"
-            @click="triggerAmbientWave"
-          >
-            <Sparkles class="size-3.5 text-accent" aria-hidden="true" />
-            <span>光波涟漪</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink"
+            class="inline-flex items-center gap-1.5 rounded-full px-2 py-1 tracking-[0.14em] uppercase transition-colors hover:text-ink focus-visible:text-ink"
             :aria-pressed="particlesPaused"
+            :title="particlesPaused ? '恢复动效' : '静默模式'"
             @click="particlesPaused = !particlesPaused"
           >
             <Play v-if="particlesPaused" class="size-3" aria-hidden="true" />
@@ -141,7 +133,6 @@ import {
   Pause,
   Play,
   ShieldCheck,
-  Sparkles,
   TerminalSquare,
   UserPlus,
   UserRound,
@@ -170,6 +161,8 @@ const runtimeConfig = useRuntimeConfig()
 const authStore = useAuthStore()
 const particlesPaused = ref(false)
 const particleField = ref<{ pulseCenter: () => void } | null>(null)
+const heroAnchor = ref<HTMLElement | null>(null)
+const clockLabel = ref('')
 
 const canOpenCodex = computed(
   () =>
@@ -178,84 +171,77 @@ const canOpenCodex = computed(
     authStore.canScope(AuthScope.CodexRead),
 )
 
-const heroSubtitle = computed(() => {
-  return authStore.isAuthenticated
-    ? '选择目标工作区，即刻开始高效协同。'
-    : '简约而精密的数字工作空间，登录后开启完整能力。'
-})
+const statusLabel = computed(() =>
+  authStore.isAuthenticated ? 'Workspace Online' : 'Workspace Portal',
+)
 
-const workspaceEntries = computed(() => {
+const statusDotClass = computed(() =>
+  authStore.isAuthenticated ? 'bg-tech-jade' : 'bg-accent',
+)
+
+const heroSubtitle = computed(() =>
+  authStore.isAuthenticated
+    ? '选择工作区，继续你的工作。'
+    : '一个安静而精密的数字工作空间。登录后开启完整能力。',
+)
+
+interface WorkspaceEntry {
+  title: string
+  description: string
+  to: string
+  icon: typeof LogIn
+  tone: string
+}
+
+const workspaceEntries = computed<WorkspaceEntry[]>(() => {
   if (!authStore.isAuthenticated) {
     return [
       {
         title: '登录账号',
-        description: '验证身份并恢复你的远程工作区与权限会话。',
-        tag: 'SIGN IN',
+        description: '恢复你的远程工作区与权限会话',
         to: LOGIN_ROUTE,
         icon: LogIn,
-        toneVar: 'var(--ui-accent)',
-        iconBadgeClass: 'border-accent/25 bg-accent-soft text-accent',
-        tagClass: 'border-accent/20 bg-accent-soft/75 text-accent',
+        tone: 'var(--ui-accent)',
       },
       {
         title: '创建账号',
-        description: '注册新的平台身份，完成后自动建立安全会话。',
-        tag: 'SIGN UP',
+        description: '注册新的平台身份',
         to: REGISTER_ROUTE,
         icon: UserPlus,
-        toneVar: 'var(--ui-tech-iris)',
-        iconBadgeClass: 'border-tech-iris/25 bg-tech-iris-soft text-tech-iris',
-        tagClass: 'border-tech-iris/20 bg-tech-iris-soft/75 text-tech-iris',
+        tone: 'var(--ui-tech-iris)',
       },
     ]
   }
 
-  const entries = [
-    ...(canOpenCodex.value
-      ? [
-          {
-            title: 'Codex Remote',
-            description: '连接授权主机，实时协同执行代码会话与差异审阅。',
-            tag: 'REMOTE',
-            to: CODEX_TASKS_ROUTE,
-            icon: TerminalSquare,
-            toneVar: 'var(--ui-accent)',
-            iconBadgeClass: 'border-accent/25 bg-accent-soft text-accent',
-            tagClass: 'border-accent/20 bg-accent-soft/75 text-accent',
-          },
-        ]
-      : []),
-    ...(authStore.isAdmin
-      ? [
-          {
-            title: '后台管理',
-            description: '治理身份角色权限、业务审计事件与系统观测状态。',
-            tag: 'CONTROL',
-            to: ADMIN_ROUTE_PREFIX,
-            icon: ShieldCheck,
-            toneVar: 'var(--ui-tech-jade)',
-            iconBadgeClass:
-              'border-tech-jade/25 bg-tech-jade-soft text-tech-jade',
-            tagClass: 'border-tech-jade/20 bg-tech-jade-soft/75 text-tech-jade',
-          },
-        ]
-      : []),
-  ]
+  const entries: WorkspaceEntry[] = []
+  if (canOpenCodex.value) {
+    entries.push({
+      title: 'Codex Remote',
+      description: '远程代码会话、审批与差异审阅',
+      to: CODEX_TASKS_ROUTE,
+      icon: TerminalSquare,
+      tone: 'var(--ui-accent)',
+    })
+  }
+  if (authStore.isAdmin) {
+    entries.push({
+      title: '后台管理',
+      description: '身份权限、审计事件与系统观测',
+      to: ADMIN_ROUTE_PREFIX,
+      icon: ShieldCheck,
+      tone: 'var(--ui-tech-jade)',
+    })
+  }
 
-  // 当已登录账号暂无工作区扩展权限时，保留个人中心作为唯一主入口，避免空舞台
+  // 无扩展工作区权限时，以个人中心作为唯一主入口，避免空舞台
   if (entries.length === 0) {
-    return [
-      {
-        title: '个人中心',
-        description: '查看当前账号身份信息与可用权限上下文。',
-        tag: 'ACCOUNT',
-        to: ACCOUNT_ROUTE,
-        icon: UserRound,
-        toneVar: 'var(--ui-tech-iris)',
-        iconBadgeClass: 'border-tech-iris/25 bg-tech-iris-soft text-tech-iris',
-        tagClass: 'border-tech-iris/20 bg-tech-iris-soft/75 text-tech-iris',
-      },
-    ]
+    entries.push({
+      title: '个人中心',
+      description: '账号身份与可用权限',
+      to: ACCOUNT_ROUTE,
+      icon: UserRound,
+      tone: 'var(--ui-tech-iris)',
+    })
   }
 
   return entries
@@ -263,25 +249,328 @@ const workspaceEntries = computed(() => {
 
 const entryGridClass = computed(() => {
   const count = workspaceEntries.value.length
-  if (count === 1) return 'max-w-lg grid-cols-1'
-  if (count === 2) return 'max-w-3xl grid-cols-1 sm:grid-cols-2'
-  return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+  if (count === 1) return 'max-w-md grid-cols-1'
+  if (count === 2) return 'max-w-2xl grid-cols-1 sm:grid-cols-2'
+  return 'max-w-4xl grid-cols-1 sm:grid-cols-3'
 })
 
-const handleCardPointerMove = (event: PointerEvent) => {
+const handleTilePointerMove = (event: PointerEvent) => {
   const target = event.currentTarget as HTMLElement | null
   if (!target) return
   const rect = target.getBoundingClientRect()
-  const x = ((event.clientX - rect.left) / Math.max(1, rect.width)) * 100
-  const y = ((event.clientY - rect.top) / Math.max(1, rect.height)) * 100
-  target.style.setProperty('--mx', `${x.toFixed(1)}%`)
-  target.style.setProperty('--my', `${y.toFixed(1)}%`)
+  target.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+  target.style.setProperty('--my', `${event.clientY - rect.top}px`)
 }
 
-const triggerAmbientWave = () => {
-  if (particlesPaused.value) {
-    particlesPaused.value = false
-  }
-  particleField.value?.pulseCenter()
+const handleTilePointerLeave = (event: PointerEvent) => {
+  const target = event.currentTarget as HTMLElement | null
+  target?.style.removeProperty('--mx')
+  target?.style.removeProperty('--my')
 }
+
+const updateClock = () => {
+  clockLabel.value = new Intl.DateTimeFormat('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date())
+}
+
+const handleShortcut = (event: KeyboardEvent) => {
+  if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return
+  const target = event.target as HTMLElement | null
+  if (
+    target?.closest('input, textarea, select, [contenteditable="true"]') ||
+    target?.closest('[role="menu"]')
+  ) {
+    return
+  }
+  const index = Number.parseInt(event.key, 10) - 1
+  const entry = Number.isInteger(index) ? workspaceEntries.value[index] : null
+  if (entry) {
+    event.preventDefault()
+    void navigateTo(entry.to)
+  }
+}
+
+let clockTimer: ReturnType<typeof setInterval> | undefined
+
+onMounted(() => {
+  updateClock()
+  clockTimer = setInterval(updateClock, 15_000)
+  window.addEventListener('keydown', handleShortcut)
+})
+
+onBeforeUnmount(() => {
+  if (clockTimer) clearInterval(clockTimer)
+  window.removeEventListener('keydown', handleShortcut)
+})
 </script>
+
+<style scoped>
+/* —— 舞台遮罩：四周暗角 + 细腻胶片颗粒，增加纵深与质感 —— */
+.home-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 75% 70% at 50% 42%,
+    transparent 46%,
+    color-mix(in srgb, var(--ui-canvas) 78%, transparent) 100%
+  );
+}
+
+.home-veil::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='dark'] .home-veil::after {
+  opacity: 0.07;
+  mix-blend-mode: screen;
+}
+
+/* —— 状态胶囊 —— */
+.home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  border: 1px solid color-mix(in srgb, var(--ui-line) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ui-surface) 62%, transparent);
+  padding: 0.375rem 0.875rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ui-ink);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* —— 主标题：墨色基底上缓慢掠过的铜紫流光 —— */
+.home-headline {
+  background-image: linear-gradient(
+    100deg,
+    var(--ui-ink) 0%,
+    var(--ui-ink) 38%,
+    var(--ui-accent) 47%,
+    var(--ui-tech-iris) 53%,
+    var(--ui-ink) 62%,
+    var(--ui-ink) 100%
+  );
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    home-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both,
+    home-sheen 9s cubic-bezier(0.45, 0, 0.25, 1) 1.4s infinite;
+  animation-delay: var(--d, 0ms), 1.4s;
+}
+
+@keyframes home-sheen {
+  0% {
+    background-position: 100% 0;
+  }
+  45%,
+  100% {
+    background-position: 0% 0;
+  }
+}
+
+/* —— 入口磁贴：玻璃质感 + 追随光标的描边与内光 —— */
+.home-tile {
+  --mx: 50%;
+  --my: -40%;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 1rem;
+  overflow: hidden;
+  border-radius: 1.125rem;
+  border: 1px solid color-mix(in srgb, var(--ui-line) 85%, transparent);
+  background: color-mix(in srgb, var(--ui-surface) 64%, transparent);
+  padding: 1.05rem 1.1rem;
+  text-decoration: none;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 55%, transparent) inset,
+    0 10px 30px -18px rgb(18 17 20 / 0.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 240ms ease,
+    background-color 240ms ease;
+}
+
+:root[data-theme='dark'] .home-tile {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.05) inset,
+    0 18px 40px -22px rgb(0 0 0 / 0.8);
+}
+
+.home-tile::before,
+.home-tile::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+
+/* 光标描边 */
+.home-tile::before {
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    15rem circle at var(--mx) var(--my),
+    var(--tone),
+    transparent 62%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* 光标内光 */
+.home-tile::after {
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    20rem circle at var(--mx) var(--my),
+    color-mix(in srgb, var(--tone) 12%, transparent),
+    transparent 60%
+  );
+}
+
+.home-tile:hover,
+.home-tile:focus-visible {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--tone) 22%, var(--ui-line));
+  background: color-mix(in srgb, var(--ui-surface) 78%, transparent);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, #fff 55%, transparent) inset,
+    0 24px 48px -24px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+
+.home-tile:hover::before,
+.home-tile:hover::after,
+.home-tile:focus-visible::before,
+.home-tile:focus-visible::after {
+  opacity: 1;
+}
+
+.home-tile:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tone) 60%, transparent);
+  outline-offset: 3px;
+}
+
+.home-tile__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.875rem;
+  color: var(--tone);
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
+  background:
+    radial-gradient(
+      circle at 30% 20%,
+      color-mix(in srgb, var(--tone) 22%, transparent),
+      transparent 70%
+    ),
+    color-mix(in srgb, var(--tone) 7%, var(--ui-surface));
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.home-tile:hover .home-tile__icon {
+  transform: scale(1.06) rotate(-4deg);
+}
+
+.home-tile__kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.3rem;
+  border: 1px solid var(--ui-line);
+  background: color-mix(in srgb, var(--ui-surface-muted) 70%, transparent);
+  padding-inline: 0.25rem;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.625rem;
+  line-height: 1;
+  color: var(--ui-ink-muted);
+}
+
+.home-tile__arrow {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: var(--ui-ink-muted);
+  border: 1px solid transparent;
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 240ms ease,
+    background-color 240ms ease,
+    border-color 240ms ease;
+}
+
+.home-tile:hover .home-tile__arrow {
+  transform: translate(2px, -2px);
+  color: var(--ui-ink);
+  border-color: color-mix(in srgb, var(--tone) 25%, var(--ui-line));
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+}
+
+/* —— 入场：逐层浮现 —— */
+.home-rise {
+  animation: home-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    translate: none;
+    filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-rise,
+  .home-headline {
+    animation: none;
+  }
+
+  .home-tile,
+  .home-tile__icon,
+  .home-tile__arrow {
+    transition: none;
+  }
+}
+</style>
