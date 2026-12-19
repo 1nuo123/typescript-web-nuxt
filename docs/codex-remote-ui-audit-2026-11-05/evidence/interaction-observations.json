@@ -1,0 +1,617 @@
+[
+  {
+    "name": "mobile-context-focus",
+    "data": {
+      "escapeDidClose": false,
+      "tabAfterOpeningFocused": "underlying 运行设置 link",
+      "viewport": {
+        "w": 390,
+        "h": 844
+      }
+    }
+  },
+  {
+    "name": "fresh-thread-scroll",
+    "data": {
+      "before": {
+        "top": 303,
+        "h": 594,
+        "sh": 1566
+      },
+      "after": {
+        "top": 972,
+        "h": 594,
+        "sh": 1566
+      }
+    }
+  },
+  {
+    "name": "markdown-table",
+    "data": {
+      "tables": 0,
+      "text": "界面以清晰的信息层级组织内容帮助用户快速找到目标。首页应突出核心任务并将次要操作收纳至最合适的位置。导航应保持稳定的位置与明确命名让页面切换更加自然。整体布局采用统一网格并通过合理的留白建立阅读节奏。色彩围绕品牌主色展开避免过多高饱和色造成视觉干扰。文字使用清楚易读的字体并根据重要程度设置不同字号。正文行距与段落间距应保持协调减少长时间阅读的负担。主要按钮需要足够醒目并提供明确的动词描述操作结果。次要按钮采用较轻视觉权重避免与关键操作争夺注意力。输入区域应展示必要提示并在用户填写后及时反馈错误。错误信息说明具体原因并给出可以立即执行的修正建议。加载过程提供清晰进度提示帮助用户理解系统当前状态。空白状态应解释暂无内容的原因并引导用户开始下一步。图标保持统一的线条风格并搭配必要文字降低识别成本。图片优先服务内容表达并保持统一比例与清晰展示效果。移动端布局应根据屏幕宽度调整确保关键内容始终可见。交互控件需要预留足够点击空间避免相邻操作产生误触。键盘操作应拥有清晰焦点顺序并支持快捷方式完成任务。动效时长应保持克制并尊重用户偏好避免打断主要任务。最终通过统一的视觉规范和及时反馈形成可靠使用体验。\n\n设计维度界面要求预期效果信息层级突出核心任务与主要入口缩短查找路径视觉表达统一字体、色彩与间距提高阅读效率交互反馈明确呈现状态与修正建议降低操作成本\ntext\nABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP\n\n\nUI_AUDIT_DONE"
+    }
+  },
+  {
+    "name": "code-horizontal",
+    "data": {
+      "rect": {
+        "x": 21,
+        "y": 509.5,
+        "width": 348,
+        "height": 54.09375
+      },
+      "sizes": {
+        "width": 348,
+        "scrollWidth": 890,
+        "whiteSpace": "pre"
+      }
+    }
+  },
+  {
+    "name": "bottom-sidebar-menu",
+    "data": {
+      "menu": {
+        "x": 127,
+        "y": 695.65625,
+        "w": 144,
+        "h": 106,
+        "bottom": 801.65625
+      },
+      "clip": {
+        "top": 358.5,
+        "bottom": 715
+      },
+      "hit": " 搜索会话  已归档  设置 "
+    }
+  },
+  {
+    "name": "dark-primary-button",
+    "data": {
+      "class": "inline-flex max-w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent font-semibold leading-none transition-[color,background-color,border-color,box-shadow,transform] duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none base-button base-button--primary base-button--md bg-primary text-canvas shadow-[0_1px_2px_rgb(18_24_33/0.12),0_4px_12px_color-mix(in_srgb,var(--ui-primary)_18%,transparent)] enabled:hover:bg-primary-strong enabled:hover:shadow-[0_2px_4px_rgb(18_24_33/0.14),0_6px_16px_color-mix(in_srgb,var(--ui-primary)_22%,transparent)] min-h-10 min-w-10 px-4 text-[0.9rem]",
+      "color": "rgb(28, 28, 28)",
+      "bg": "rgb(231, 231, 231)",
+      "childColor": "rgb(28, 28, 28)",
+      "canvas": "#1c1c1c",
+      "primary": "#e7e7e7",
+      "rootTheme": "dark"
+    }
+  },
+  {
+    "name": "markdown-headings",
+    "data": []
+  },
+  {
+    "name": "diff-empty-body",
+    "data": {
+      "text": "上下文\n变更\n6\n输出\n12\n审批\n第 1 次变更 · 1 个文件\n第 2 次变更 · 1 个文件\n第 3 次变更 · 1 个文件\n第 4 次变更 · 1 个文件\n第 5 次变更 · 1 个文件\n第 6 次变更 · 3 个文件\n3.7 KiB\n展开正文\n返回文件列表\ntmp/storm-build/touch-check.cjs\n统一\n分栏",
+      "html": "<section class=\"grid min-w-0 gap-3\" aria-label=\"单文件变更页面\"><header class=\"flex min-w-0 items-center gap-2\"><button class=\"inline-flex max-w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent font-semibold leading-none transition-[color,background-color,border-color,box-shadow,transform] duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-primary/20 active:translate-y-px disabled:cursor-not-allowed disabled:opacity-55 disabled:shadow-none base-button base-button--secondary base-button--sm border-line-strong bg-surface text-ink shadow-[0_1px_2px_rgb(18_24_33/0.05)] enabled:hover:border-ink-muted/45 enabled:hover:bg-surface-muted min-h-8 min-w-9 px-3 text-[0.8125rem] shrink-0\" type=\"button\"><!----><span class=\"inline-flex min-w-0 items-center justify-center whitespace-nowrap\"><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-arrow-left-icon lucide-arrow-left size-3.5\" aria-hidden=\"true\"><path d=\"m12 19-7-7 7-7\"></path><path d=\"M19 12H5\"></path></svg> 返回文件列表 </span></button><strong class=\"min-w-0 flex-1 truncate text-sm\">tmp/storm-build/touch-check.cjs</strong></header><section class=\"grid min-w-0 gap-3\" aria-label=\"文件变更详情\"><div class=\"flex flex-wrap items-center justify-end gap-2\"><div class=\"inline-flex rounded-md border border-line p-0.5\" role=\"tablist\" aria-label=\"Diff布局\"><button type=\"button\" role=\"tab\" aria-selected=\"true\" class=\"rounded px-2 py-1 text-xs bg-surface-muted font-medium\">统一</button><button type=\"button\" role=\"tab\" aria-selected=\"false\" class=\"rounded px-2 py-1 text-xs text-ink-muted\">分栏</button></div></div><div class=\"min-w-0 overflow-x-auto rounded-lg border border-line bg-surface\"><div class=\"min-w-[38rem] font-mono text-xs\"></div></div><!----><!----></section></section>"
+    }
+  },
+  {
+    "name": "mobile-offline-overlay",
+    "data": {
+      "banner": {
+        "x": 15.6015625,
+        "y": 12,
+        "w": 358.796875,
+        "h": 61.96875
+      },
+      "controls": [
+        {
+          "label": "返回 Remote",
+          "rect": {
+            "x": 12,
+            "y": 17.5,
+            "w": 32,
+            "h": 32
+          },
+          "hitTag": "DIV",
+          "hitRole": "status",
+          "hitText": "浏览器网络已断开；联网后自动恢复实时服务。电脑执行状态以主机状态为准。"
+        },
+        {
+          "label": "会话上下文",
+          "rect": {
+            "x": 266,
+            "y": 17.5,
+            "w": 32,
+            "h": 32
+          },
+          "hitTag": "DIV",
+          "hitRole": "status",
+          "hitText": "浏览器网络已断开；联网后自动恢复实时服务。电脑执行状态以主机状态为准。"
+        },
+        {
+          "label": "运行设置",
+          "rect": {
+            "x": 306,
+            "y": 17.5,
+            "w": 32,
+            "h": 32
+          },
+          "hitTag": "DIV",
+          "hitRole": "status",
+          "hitText": "浏览器网络已断开；联网后自动恢复实时服务。电脑执行状态以主机状态为准。"
+        },
+        {
+          "label": "会话菜单",
+          "rect": {
+            "x": 346,
+            "y": 17.5,
+            "w": 32,
+            "h": 32
+          },
+          "hitTag": "DIV",
+          "hitRole": "status",
+          "hitText": "浏览器网络已断开；联网后自动恢复实时服务。电脑执行状态以主机状态为准。"
+        },
+        {
+          "label": "重命名 ",
+          "rect": {
+            "x": 223,
+            "y": 90.5,
+            "w": 150,
+            "h": 32
+          },
+          "hitTag": "ARTICLE",
+          "hitRole": null,
+          "hitText": "状态"
+        },
+        {
+          "label": " 置顶",
+          "rect": {
+            "x": 223,
+            "y": 122.5,
+            "w": 150,
+            "h": 32
+          },
+          "hitTag": "DIV",
+          "hitRole": null,
+          "hitText": "状态"
+        },
+        {
+          "label": "压缩上下文",
+          "rect": {
+            "x": 223,
+            "y": 154.5,
+            "w": 150,
+            "h": 32
+          },
+          "hitTag": "ARTICLE",
+          "hitRole": null,
+          "hitText": "状态"
+        },
+        {
+          "label": " 归档",
+          "rect": {
+            "x": 223,
+            "y": 186.5,
+            "w": 150,
+            "h": 32
+          },
+          "hitTag": "DIV",
+          "hitRole": null,
+          "hitText": "状态"
+        }
+      ]
+    }
+  },
+  {
+    "name": "landscape-and-breakpoint",
+    "data": {
+      "landscape": {
+        "scroll": [
+          {
+            "tag": "DIV",
+            "cls": "min-h-0 flex-1 overflow-y-auto p-2",
+            "top": 0,
+            "height": 55,
+            "scrollHeight": 2236,
+            "x": 0,
+            "y": 282.5,
+            "w": 279,
+            "h": 54.5
+          },
+          {
+            "tag": "DIV",
+            "cls": "h-full min-h-0 max-w-full touch-pan-y overflow-x-hidden overflow-y-auto overscroll-x-none overscroll-y-contain px-1",
+            "top": 1299,
+            "height": 124,
+            "scrollHeight": 1423,
+            "x": 296,
+            "y": 84,
+            "w": 532,
+            "h": 124
+          }
+        ],
+        "headings": [
+          {
+            "text": "UI检查 2026-11-05",
+            "x": 344,
+            "y": 17.53125,
+            "w": 344,
+            "h": 21.421875
+          }
+        ],
+        "controls": [
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": "收起导航",
+            "title": "收起导航",
+            "placeholder": null,
+            "disabled": false,
+            "x": 296,
+            "y": 18,
+            "w": 36,
+            "h": 36
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": "会话上下文",
+            "title": "会话上下文",
+            "placeholder": null,
+            "disabled": false,
+            "x": 700,
+            "y": 21.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "tag": "A",
+            "role": null,
+            "text": "",
+            "label": "运行设置",
+            "title": "运行设置",
+            "placeholder": null,
+            "x": 744,
+            "y": 21.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": null,
+            "title": null,
+            "placeholder": null,
+            "disabled": false,
+            "x": 665,
+            "y": 94.5,
+            "w": 150,
+            "h": 32
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": null,
+            "title": null,
+            "placeholder": null,
+            "disabled": false,
+            "x": 665,
+            "y": 126.5,
+            "w": 150,
+            "h": 32
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": null,
+            "title": null,
+            "placeholder": null,
+            "disabled": false,
+            "x": 665,
+            "y": 158.5,
+            "w": 150,
+            "h": 32
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": null,
+            "title": null,
+            "placeholder": null,
+            "disabled": false,
+            "x": 665,
+            "y": 190.5,
+            "w": 150,
+            "h": 32
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": "复制代码",
+            "title": "复制代码",
+            "placeholder": null,
+            "disabled": false,
+            "x": 739,
+            "y": 8.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": "开启代码换行",
+            "title": "开启代码换行",
+            "placeholder": null,
+            "disabled": false,
+            "x": 775,
+            "y": 8.5,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "",
+            "label": "复制完整 Markdown",
+            "title": "复制完整 Markdown",
+            "placeholder": null,
+            "disabled": false,
+            "x": 308,
+            "y": 154.59375,
+            "w": 32,
+            "h": 32
+          },
+          {
+            "tag": "TEXTAREA",
+            "role": null,
+            "text": "",
+            "label": null,
+            "title": null,
+            "placeholder": "描述要在本机完成的工作…",
+            "disabled": false,
+            "x": 305,
+            "y": 225,
+            "w": 514,
+            "h": 96
+          },
+          {
+            "tag": "BUTTON",
+            "role": null,
+            "text": "发送",
+            "label": null,
+            "title": null,
+            "placeholder": null,
+            "disabled": true,
+            "x": 741,
+            "y": 325,
+            "w": 66,
+            "h": 32
+          }
+        ]
+      },
+      "tablet768": {
+        "doc": {
+          "w": 768,
+          "h": 1024
+        },
+        "headings": [
+          {
+            "text": "UI检查 2026-11-05",
+            "x": 344,
+            "y": 17.53125,
+            "w": 268,
+            "h": 21.421875
+          }
+        ]
+      },
+      "tablet767": {
+        "doc": {
+          "w": 767,
+          "h": 1024
+        },
+        "headings": [
+          {
+            "text": "UI检查 2026-11-05",
+            "x": 52,
+            "y": 13.53125,
+            "w": 583,
+            "h": 21.421875
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "fresh-session-scroll",
+    "data": [
+      {
+        "top": 395,
+        "h": 502,
+        "sh": 1146,
+        "gap": 249,
+        "latest": true
+      },
+      {
+        "top": 644,
+        "h": 502,
+        "sh": 1146,
+        "gap": 0,
+        "latest": true
+      },
+      {
+        "top": 644,
+        "h": 502,
+        "sh": 1146,
+        "gap": 0,
+        "latest": true
+      }
+    ]
+  },
+  {
+    "name": "conversation-menu-dismiss",
+    "data": {
+      "afterOutside": true,
+      "afterEscape": true
+    }
+  },
+  {
+    "name": "muted-type-and-code-focus",
+    "data": {
+      "muted": {
+        "text": "test  · DESKTOP-VBG4POT · 空闲",
+        "font": "11px",
+        "color": "rgb(119, 121, 128)",
+        "bg": "#fff"
+      },
+      "code": {
+        "width": 762,
+        "scrollWidth": 890,
+        "tabindex": null,
+        "role": null,
+        "label": null
+      }
+    }
+  },
+  {
+    "name": "long-prose-headings",
+    "data": []
+  },
+  {
+    "name": "existing-message-headings",
+    "data": [
+      {
+        "tag": "STRONG",
+        "text": "版本一：综合版，适合全栈或 AI 应用开发岗位",
+        "display": "inline",
+        "size": "15px",
+        "margin": "0px"
+      },
+      {
+        "tag": "STRONG",
+        "text": "版本二：后端版，适合后端开发或平台工程岗位",
+        "display": "inline",
+        "size": "15px",
+        "margin": "0px"
+      },
+      {
+        "tag": "STRONG",
+        "text": "版本三：AI 应用与项目交付版，适合 AI 工程、智能应用或全栈岗位",
+        "display": "inline",
+        "size": "15px",
+        "margin": "0px"
+      }
+    ]
+  },
+  {
+    "name": "mobile-archive-discoverability",
+    "data": {
+      "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&archived=true",
+      "tabs": 0,
+      "controls": [
+        {
+          "tag": "A",
+          "text": "",
+          "label": "审批通知"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "label": "新建会话"
+        },
+        {
+          "tag": "SELECT",
+          "text": "选择主机\nDESKTOP-VBG4POT · 在线",
+          "label": "选择主机"
+        },
+        {
+          "tag": "A",
+          "text": "",
+          "label": "Remote 设置"
+        },
+        {
+          "tag": "INPUT",
+          "text": "",
+          "label": "搜索会话"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "",
+          "label": "搜索"
+        },
+        {
+          "tag": "BUTTON",
+          "text": "test",
+          "label": null
+        },
+        {
+          "tag": "A",
+          "text": "审查 20261007 完整功能\n状态未知 · 29天前",
+          "label": null
+        }
+      ],
+      "text": "Codex 会话 | 应用骨架\n正在连接实时服务…\nRemote\n\nDESKTOP-VBG4POT\n\n选择主机\nDESKTOP-VBG4POT · 在线\ntest\n审查 20261007 完整功能\n状态未知 · 29天前"
+    }
+  },
+  {
+    "name": "contrast-calculation",
+    "data": {
+      "mutedOnWhite": 4.346890912591029,
+      "mutedOnNavigation": 4.052613427970357,
+      "darkPrimary": 13.781395817297152
+    }
+  },
+  {
+    "name": "header-stays-during-scroll",
+    "data": {
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 68
+      },
+      "documentTop": 0,
+      "timeline": {
+        "top": 122,
+        "h": 594,
+        "sh": 1610
+      }
+    }
+  },
+  {
+    "name": "code-actual-keyboard-focus",
+    "data": {
+      "steps": [
+        {
+          "tag": "BUTTON",
+          "cls": "codex-markdown-code-action",
+          "label": "开启代码换行",
+          "tabindex": null
+        },
+        {
+          "tag": "PRE",
+          "cls": "codex-markdown-pre",
+          "label": null,
+          "tabindex": null
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "codex-markdown-copy-action",
+          "label": "复制完整 Markdown",
+          "tabindex": null
+        }
+      ],
+      "left": 0,
+      "right": 0
+    }
+  },
+  {
+    "name": "remote-root-entry",
+    "data": {
+      "url": "https://nuotop.xyz/codex/tasks",
+      "scope": "test"
+    }
+  }
+]

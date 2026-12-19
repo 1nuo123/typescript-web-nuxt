@@ -2,9 +2,16 @@
   <NuxtErrorBoundary @error="captureError">
     <CodexTimelineItem
       :awaiting-confirmation="awaitingConfirmation"
+      :optimistic-phase="optimisticPhase"
+      :turn-outcome="turnOutcome"
+      :history-incomplete="historyIncomplete"
       :item="item"
       @open-context="(itemId, kind) => $emit('open-context', itemId, kind)"
       @retry="(clientOperationId) => $emit('retry', clientOperationId)"
+      @reclaim="(clientOperationId) => $emit('reclaim', clientOperationId)"
+      @verify-status="
+        (clientOperationId) => $emit('verify-status', clientOperationId)
+      "
       @reload="(itemId) => $emit('reload', itemId)"
     />
     <template #error="{ clearError }">
@@ -25,22 +32,33 @@
 
 <script setup lang="ts">
 import type {
-  CodexTimelineItem,
   CodexTimelineItemKind,
   CodexTimelineRenderableItem,
 } from '~/types/codex-item'
+import type { CodexOptimisticSubmissionPhase } from '~/stores/codex-session'
+import type { CodexTurnOutcomeMeta } from '~/utils/codex-timeline-groups'
 import { RuntimeLogSource } from '~/types/app'
 
 withDefaults(
   defineProps<{
     awaitingConfirmation?: boolean
+    optimisticPhase?: CodexOptimisticSubmissionPhase | null
+    turnOutcome?: CodexTurnOutcomeMeta | null
+    historyIncomplete?: boolean
     item: CodexTimelineRenderableItem
   }>(),
-  { awaitingConfirmation: false },
+  {
+    awaitingConfirmation: false,
+    optimisticPhase: null,
+    turnOutcome: null,
+    historyIncomplete: false,
+  },
 )
 defineEmits<{
   'open-context': [itemId: string, kind: CodexTimelineItemKind]
   retry: [clientOperationId: string]
+  reclaim: [clientOperationId: string]
+  'verify-status': [clientOperationId: string]
   reload: [itemId: string]
 }>()
 const logger = useClientLogger()

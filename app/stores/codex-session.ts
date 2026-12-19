@@ -1,8 +1,11 @@
 import { useCodexContentStore } from './codex-content'
 import { defineStore } from 'pinia'
+import { AuthScope } from '~/types/auth'
 import type { ApiErrorPayload } from '~/types/api'
 import {
   CodexApprovalPolicy,
+  CodexCapabilityCode,
+  CodexHostCompatibilityState,
   CodexHostStatus,
   CodexSandboxMode,
   type CodexHost,
@@ -37,7 +40,11 @@ import {
 } from '~/types/codex-workspace'
 import type { CodexTaskRoute } from '~/types/routes'
 import { createCodexIdempotencyKey } from '~/services/api/codex-api-client'
-import { waitForCodexOperation } from '~/services/api/codex-operations'
+import {
+  CodexOperationError,
+  readCodexOperation,
+  waitForCodexOperation,
+} from '~/services/api/codex-operations'
 import {
   createCodexSessionProjection,
   codexItemKey,
@@ -55,6 +62,8 @@ import {
 import { getFullyCoveredTerminalTurnIds } from '~/utils/codex-snapshot-coverage'
 import { validateCodexRealtimeEvent } from '~/utils/codex-event-validator'
 import { getCodexRealtimeWriteBlockReason } from '~/utils/codex-realtime-write-guard'
+import { filterCodexThreads } from '~/utils/codex-presentation'
+import { CodexThreadStatus } from '~/types/codex-thread'
 
 interface PendingCodexThreadStart {
   requestKey: string
@@ -62,14 +71,26 @@ interface PendingCodexThreadStart {
   operation: CodexOperationAccepted | null
 }
 
+export type CodexOptimisticSubmissionPhase =
+  | 'sending'
+  | 'accepted'
+  | 'unconfirmed'
+  | 'failed'
+
+interface CreatingCodexThreadScope {
+  hostId: string
+  workspaceId: string
+}
+
 /** 内存中的失败发送记录；只用于用户明确重试，绝不建立离线自动队列。 */
-interface FailedCodexTurnSubmission {
+interface CodexTurnSubmission {
   clientOperationId: string
   hostId: string
   threadId: string
   message: string
   execution: CodexExecutionOptions
-  activeTurn: boolean
+  activeTurnId: string | null
+  workspaceId: string
 }
 
 interface CodexInFlightLoad {
@@ -89,7 +110,12 @@ let threadsLoadInFlight: CodexInFlightLoad | null = null
 let authorityRefreshInFlight: CodexInFlightLoad | null = null
 let historyLoadInFlight: CodexInFlightLoad | null = null
 let snapshotLoadInFlight: CodexInFlightLoad | null = null
+let threadStartInFlight: {
+  requestKey: string
+  promise: Promise<CodexThread | null>
+} | null = null
 let sessionLoadGeneration = 0
+let routeSelectionGeneration = 0
 
 interface CodexSessionStoreState {
   projection: CodexSessionProjection
@@ -99,10 +125,19 @@ interface CodexSessionStoreState {
   workspaceSelectionState: WorkspaceSelectionState
   selectionError: string | null
   loading: boolean
+  threadsLoading: boolean
+  createdThreadId: string | null
+  archivingByThreadId: Record<string, boolean>
+  submittingByThreadId: Record<string, CodexTurnSubmission>
+  threadQueryWorkspaceId: string | null
   pendingTurnByThreadId: Record<string, CodexOperationAccepted>
-  failedTurnByOperationId: Record<string, FailedCodexTurnSubmission>
+  failedTurnByOperationId: Record<string, CodexTurnSubmission>
+  optimisticPhaseByOperationId: Record<string, CodexOptimisticSubmissionPhase>
   confirmationRequiredOperationIds: string[]
   pendingThreadStart: PendingCodexThreadStart | null
+  creatingThread: boolean
+  creatingThreadScope: CreatingCodexThreadScope | null
+  threadCreateError: string | null
   resumedThreadIds: string[]
   lastError: ApiErrorPayload | null
   threadSearchTerm: string
@@ -157,17 +192,9 @@ const DEFAULT_CODEX_EXECUTION_OPTIONS: CodexExecutionOptions = {
   approval_policy: CodexApprovalPolicy.Untrusted,
 }
 
-const isCodexTurnSubmissionTimeout = (error: unknown): boolean => {
-  if (!error || typeof error !== 'object') return false
-  const normalized = error as ApiErrorPayload
-  if (normalized.statusCode === 408) return true
-  if (normalized.code === 'ETIMEDOUT' || normalized.errorCode === 'ETIMEDOUT')
-    return true
-  return (
-    normalized.cause instanceof Error &&
-    (normalized.cause.name === 'TimeoutError' ||
-      normalized.cause.name === 'AbortError')
-  )
+const isDefiniteRejection = (error: unknown): boolean => {
+  const code = (error as ApiErrorPayload | null)?.statusCode
+  return Boolean(code && code >= 400 && code < 500 && code !== 408)
 }
 
 /**
@@ -230,10 +257,19 @@ export const useCodexSessionStore = defineStore('codex-session', {
     workspaceSelectionState: WorkspaceSelectionState.Missing,
     selectionError: null,
     loading: false,
+    threadsLoading: false,
+    createdThreadId: null,
+    archivingByThreadId: {},
+    submittingByThreadId: {},
+    threadQueryWorkspaceId: null,
     pendingTurnByThreadId: {},
     failedTurnByOperationId: {},
+    optimisticPhaseByOperationId: {},
     confirmationRequiredOperationIds: [],
     pendingThreadStart: null,
+    creatingThread: false,
+    creatingThreadScope: null,
+    threadCreateError: null,
     resumedThreadIds: [],
     lastError: null,
     threadSearchTerm: '',
@@ -272,28 +308,25 @@ export const useCodexSessionStore = defineStore('codex-session', {
       )
     },
     threads(state): CodexThread[] {
-      const normalizedSearchTerm = state.threadSearchTerm
-        .trim()
-        .toLocaleLowerCase()
-      const items = Object.values(state.projection.threadsById).filter(
-        (thread) => {
-          if (
-            thread.host_id !== state.selectedHostId ||
-            thread.archived !== state.showArchivedThreads ||
-            (state.selectedWorkspaceId &&
-              thread.workspace_id !== state.selectedWorkspaceId)
-          ) {
-            return false
-          }
-          if (!normalizedSearchTerm) return true
-          // 服务端已经按 thread title 过滤；本地兜底也只能检查同一个标题字段，
-          // 避免工作区名称、分支或正文类数据扩大搜索结果。
-          return thread.display_name
-            .toLocaleLowerCase()
-            .includes(normalizedSearchTerm)
-        },
+      return sortThreads(
+        filterCodexThreads(Object.values(state.projection.threadsById), {
+          hostId: state.selectedHostId,
+          archived: state.showArchivedThreads,
+          searchTerm: state.threadSearchTerm,
+          workspaceId: state.selectedWorkspaceId,
+        }),
       )
-      return sortThreads(items)
+    },
+    /** F01: 移动端全主机分组视图与桌面共享同一套筛选逻辑，只是 workspaceId 传空。 */
+    filteredHostThreads(state): CodexThread[] {
+      return sortThreads(
+        filterCodexThreads(Object.values(state.projection.threadsById), {
+          hostId: state.selectedHostId,
+          archived: state.showArchivedThreads,
+          searchTerm: state.threadSearchTerm,
+          workspaceId: null,
+        }),
+      )
     },
     hostThreads(state): CodexThread[] {
       return sortThreads(
@@ -325,6 +358,92 @@ export const useCodexSessionStore = defineStore('codex-session', {
         state.projection.historyCursorByThread[state.selectedThreadId] ?? null
       )
     },
+    turnWriteBlockReason(): string | null {
+      const reason = getCodexTurnSubmissionBlockReason(
+        useCodexRealtimeStore().status,
+        this.selectedHost,
+      )
+      if (reason) return reason
+      if (
+        !this.selectedThread ||
+        this.selectedThread.host_id !== this.selectedHostId ||
+        this.selectedThread.workspace_id !== this.selectedWorkspaceId
+      )
+        return '正在确认会话与项目，请稍候。'
+      if (this.selectedThread.archived) return '已归档会话不能发送新消息。'
+      if (this.archivingByThreadId[this.selectedThread.upstream_thread_id])
+        return '正在更新会话归档状态。'
+      if (!this.selectedWorkspace?.enabled) return '当前项目已停用或不可用。'
+      if (this.selectedHost?.status !== CodexHostStatus.Online)
+        return '当前电脑不可用。'
+      if (
+        this.selectedThread.active_turn_id &&
+        !this.selectedHost.capabilities.items.some(
+          (item) => item.code === CodexCapabilityCode.TurnSteer,
+        )
+      )
+        return '电脑暂不支持追加指令，请等本轮结束。'
+      const auth = useAuthStore()
+      if (
+        ![
+          AuthScope.CodexOperate,
+          AuthScope.CodexFiles,
+          AuthScope.CodexTerminal,
+        ].every((scope) => auth.canScope(scope))
+      )
+        return '当前账号缺少发送消息所需的权限。'
+      if (
+        this.selectedWorkspace.execution_preferences?.applied_state ===
+        'blocked'
+      )
+        return (
+          this.selectedWorkspace.execution_preferences.error ||
+          '本机已限制当前运行设置，请先调整。'
+        )
+      return null
+    },
+    selectedSubmissionPhase(state): CodexOptimisticSubmissionPhase | null {
+      if (!state.selectedThreadId) return null
+      const submission = state.submittingByThreadId[state.selectedThreadId]
+      if (!submission || submission.hostId !== state.selectedHostId) return null
+      return (
+        state.optimisticPhaseByOperationId[submission.clientOperationId] ?? null
+      )
+    },
+    createThreadBlockReason(): string | null {
+      const auth = useAuthStore()
+      if (
+        ![
+          AuthScope.CodexOperate,
+          AuthScope.CodexFiles,
+          AuthScope.CodexTerminal,
+        ].every((scope) => auth.canScope(scope))
+      )
+        return '当前账号缺少创建会话所需的执行权限。'
+      if (
+        !this.selectedWorkspace?.enabled ||
+        this.selectedWorkspace.host_id !== this.selectedHostId
+      )
+        return '请先选择可用项目。'
+      if (
+        this.selectedWorkspace.execution_preferences?.applied_state ===
+        'blocked'
+      )
+        return (
+          this.selectedWorkspace.execution_preferences.error ||
+          '本机已限制当前运行设置，请先调整。'
+        )
+      if (
+        this.selectedHost?.status !== CodexHostStatus.Online ||
+        this.selectedHost.compatibility.state !==
+          CodexHostCompatibilityState.Compatible ||
+        !this.selectedHost.capabilities.items.some(
+          (item) => item.code === CodexCapabilityCode.ThreadStart,
+        )
+      )
+        return '当前电脑尚未就绪，暂时无法新建会话。'
+      return null
+    },
     selectedPendingTurn(state): CodexOperationAccepted | null {
       if (!state.selectedThreadId) return null
       return state.pendingTurnByThreadId[state.selectedThreadId] ?? null
@@ -335,11 +454,14 @@ export const useCodexSessionStore = defineStore('codex-session', {
       useCodexContentStore().clear()
       for (const controller of historyReadControllers) controller.abort()
       historyReadControllers.clear()
+      const buffered = this.snapshotReplayBuffer
       this.snapshotRecoveryGeneration += 1
       this.snapshotRecoveryInFlight = false
       this.snapshotRecoveryKey = null
       this.snapshotReplayBuffer = []
       snapshotLoadInFlight = null
+      if (buffered.length)
+        this.applyRealtimeBatch(buffered, { bypassSnapshotRecovery: true })
     },
 
     invalidateResumedThreadsForHost(hostId: string): void {
@@ -391,12 +513,20 @@ export const useCodexSessionStore = defineStore('codex-session', {
         workspacesById: this.projection.workspacesById,
       }
       this.resumedThreadIds = []
-      this.pendingTurnByThreadId = {}
+      this.createdThreadId = null
+      this.threadNextCursor = null
+      this.threadLoadRequestId += 1
+      threadsLoadInFlight = null
+      this.threadsLoading = false
       this.pendingThreadStart = null
+      this.creatingThread = false
+      this.creatingThreadScope = null
+      this.threadCreateError = null
     },
 
     async selectHost(hostId: string): Promise<void> {
       if (hostSelection?.hostId === hostId) return hostSelection.promise
+      routeSelectionGeneration += 1
       hostSelection?.controller.abort()
       const controller = new AbortController()
       const signal = controller.signal
@@ -555,7 +685,6 @@ export const useCodexSessionStore = defineStore('codex-session', {
           execution_preferences: result.effective_preferences,
         }
       }
-      this.clearPendingThreadStart()
     },
 
     async loadThreads(workspaceId?: string | null): Promise<void> {
@@ -574,9 +703,13 @@ export const useCodexSessionStore = defineStore('codex-session', {
       }
       const requestId = this.threadLoadRequestId + 1
       this.threadLoadRequestId = requestId
+      this.threadQueryWorkspaceId = targetWorkspaceId
+      this.threadNextCursor = null
+      const prior = { ...this.projection.threadsById }
       const generation = sessionLoadGeneration
       const archived = this.showArchivedThreads
       const searchTerm = this.threadSearchTerm
+      this.threadsLoading = true
       const request = (async (): Promise<void> => {
         const collection = await createCodexThreadsClient().list(hostId, {
           workspace_id: targetWorkspaceId,
@@ -586,9 +719,34 @@ export const useCodexSessionStore = defineStore('codex-session', {
         if (
           generation !== sessionLoadGeneration ||
           requestId !== this.threadLoadRequestId ||
-          hostId !== this.selectedHostId
+          hostId !== this.selectedHostId ||
+          (targetWorkspaceId !== null &&
+            targetWorkspaceId !== this.selectedWorkspaceId) ||
+          archived !== this.showArchivedThreads ||
+          searchTerm !== this.threadSearchTerm
         ) {
           return
+        }
+        // A list is one page of one query. Preserve an open deep link, unresolved
+        // sends and thread updates delivered after this request started.
+        const byId = new Map(
+          collection.items.map((thread) => [thread.upstream_thread_id, thread]),
+        )
+        for (const [id, thread] of Object.entries(
+          this.projection.threadsById,
+        )) {
+          if (thread.host_id !== hostId) continue
+          if (
+            prior[id] !== thread ||
+            (!byId.has(id) &&
+              (id === this.selectedThreadId ||
+                id === this.createdThreadId ||
+                this.submittingByThreadId[id] ||
+                this.projection.timelineItemsByThread[id]?.some((item) =>
+                  item.header.item_id.startsWith('local-'),
+                )))
+          )
+            byId.set(id, thread)
         }
         this.projection = replaceCodexThreadsForQuery(
           this.projection,
@@ -598,7 +756,7 @@ export const useCodexSessionStore = defineStore('codex-session', {
             archived,
             searchTerm,
           },
-          collection.items,
+          [...byId.values()],
         )
         this.threadNextCursor = collection.next_cursor
         this.reconcileSelections()
@@ -607,7 +765,10 @@ export const useCodexSessionStore = defineStore('codex-session', {
       try {
         await request
       } finally {
-        if (threadsLoadInFlight?.promise === request) threadsLoadInFlight = null
+        if (threadsLoadInFlight?.promise === request) {
+          threadsLoadInFlight = null
+          this.threadsLoading = false
+        }
       }
     },
 
@@ -622,13 +783,18 @@ export const useCodexSessionStore = defineStore('codex-session', {
       })
     },
 
-    async loadMoreThreads(): Promise<void> {
+    async loadMoreThreads(workspaceIdOverride?: string | null): Promise<void> {
       const hostId = this.selectedHostId
       const cursor = this.threadNextCursor
       if (!hostId || !cursor || threadsLoadInFlight) return
       const generation = sessionLoadGeneration
       const requestId = this.threadLoadRequestId
-      const workspaceId = this.selectedWorkspaceId
+      const workspaceId =
+        workspaceIdOverride === undefined
+          ? this.selectedWorkspaceId
+          : workspaceIdOverride
+      if (workspaceId !== this.threadQueryWorkspaceId) return
+      const prior = { ...this.projection.threadsById }
       const archived = this.showArchivedThreads
       const searchTerm = this.threadSearchTerm
       const request = (async () => {
@@ -642,7 +808,8 @@ export const useCodexSessionStore = defineStore('codex-session', {
           generation !== sessionLoadGeneration ||
           requestId !== this.threadLoadRequestId ||
           hostId !== this.selectedHostId ||
-          workspaceId !== this.selectedWorkspaceId ||
+          workspaceId !== this.threadQueryWorkspaceId ||
+          (workspaceId !== null && workspaceId !== this.selectedWorkspaceId) ||
           archived !== this.showArchivedThreads ||
           searchTerm !== this.threadSearchTerm
         )
@@ -652,10 +819,13 @@ export const useCodexSessionStore = defineStore('codex-session', {
           threadsById: {
             ...this.projection.threadsById,
             ...Object.fromEntries(
-              collection.items.map((thread) => [
-                thread.upstream_thread_id,
-                thread,
-              ]),
+              collection.items
+                .filter(
+                  (thread) =>
+                    prior[thread.upstream_thread_id] ===
+                    this.projection.threadsById[thread.upstream_thread_id],
+                )
+                .map((thread) => [thread.upstream_thread_id, thread]),
             ),
           },
         }
@@ -689,11 +859,12 @@ export const useCodexSessionStore = defineStore('codex-session', {
         searchTerm !== this.threadSearchTerm ||
         showArchived !== this.showArchivedThreads
       if (!changed) return
-      this.invalidateSnapshotRecovery()
+      this.threadLoadRequestId += 1
+      threadsLoadInFlight = null
+      this.threadsLoading = false
       this.threadSearchTerm = searchTerm
       this.showArchivedThreads = showArchived
       this.threadNextCursor = null
-      this.selectedThreadId = null
       if ((input.reload ?? true) && this.selectedHostId) {
         await this.loadThreads(
           input.workspaceId === undefined
@@ -733,41 +904,231 @@ export const useCodexSessionStore = defineStore('codex-session', {
       this.projection.threadsById[updated.upstream_thread_id] = updated
     },
 
-    async archiveThread(thread: CodexThread): Promise<void> {
-      const accepted = await createCodexThreadsClient().archive(
-        thread.host_id,
-        thread.upstream_thread_id,
-      )
-      await waitForCodexOperation(thread.host_id, accepted)
-      await this.loadThreads()
+    async archiveThread(
+      thread: CodexThread,
+      reloadWorkspaceId?: string | null,
+    ): Promise<void> {
+      return this.setThreadArchived(thread, true, reloadWorkspaceId)
     },
 
-    async unarchiveThread(thread: CodexThread): Promise<void> {
-      const accepted = await createCodexThreadsClient().unarchive(
-        thread.host_id,
-        thread.upstream_thread_id,
-      )
-      await waitForCodexOperation(thread.host_id, accepted)
-      await this.loadThreads()
+    async unarchiveThread(
+      thread: CodexThread,
+      reloadWorkspaceId?: string | null,
+    ): Promise<void> {
+      return this.setThreadArchived(thread, false, reloadWorkspaceId)
     },
 
-    async waitForCreatedThread(): Promise<CodexThread | null> {
+    archiveBlockReasonFor(thread: CodexThread): string | null {
+      const action = thread.archived ? '恢复' : '归档'
+      const capability = thread.archived
+        ? CodexCapabilityCode.ThreadUnarchive
+        : CodexCapabilityCode.ThreadArchive
+      if (!useAuthStore().canScope(AuthScope.CodexOperate))
+        return `当前账号只有只读权限，无法${action}。`
+      const host = this.selectedHost
+      if (
+        host?.host_id !== thread.host_id ||
+        host.status !== CodexHostStatus.Online
+      )
+        return `请在原电脑上线后${action}。`
+      if (
+        host.compatibility.state !== CodexHostCompatibilityState.Compatible ||
+        !host.capabilities.items.some((item) => item.code === capability)
+      )
+        return `当前电脑不支持${action}。`
+      return null
+    },
+
+    async setThreadArchived(
+      thread: CodexThread,
+      archived: boolean,
+      reloadWorkspaceId?: string | null,
+    ): Promise<void> {
+      if (reloadWorkspaceId === undefined)
+        reloadWorkspaceId = this.threadQueryWorkspaceId
+      const id = thread.upstream_thread_id
+      const hostId = thread.host_id
+      if (this.archivingByThreadId[id] || thread.archived === archived) return
+      const reason = this.archiveBlockReasonFor(thread)
+      if (reason) throw new Error(reason)
+      const generation = sessionLoadGeneration
+      this.archivingByThreadId[id] = true
+      try {
+        const client = createCodexThreadsClient()
+        const accepted = await (archived ? client.archive : client.unarchive)(
+          hostId,
+          id,
+        )
+        await waitForCodexOperation(hostId, accepted)
+        if (
+          generation !== sessionLoadGeneration ||
+          this.selectedHostId !== hostId
+        )
+          return
+        const current = this.projection.threadsById[id]
+        if (current?.host_id === hostId && current.archived !== archived) {
+          this.projection.threadsById[id] = {
+            ...current,
+            archived,
+            status: archived
+              ? CodexThreadStatus.Archived
+              : CodexThreadStatus.Unknown,
+          }
+        }
+        if (reloadWorkspaceId !== this.threadQueryWorkspaceId) return
+        try {
+          await this.loadThreads(reloadWorkspaceId)
+        } catch (error) {
+          if (generation === sessionLoadGeneration)
+            this.lastError = error as ApiErrorPayload
+        }
+      } finally {
+        if (generation === sessionLoadGeneration)
+          Reflect.deleteProperty(this.archivingByThreadId, id)
+      }
+    },
+
+    /**
+     * S01 & S02: 统一所有“新建会话”入口的单飞创建流程。
+     * 首次请求发出前同步标忙；复用既有 pendingThreadStart 与幂等键；
+     * 切换主机或项目后旧结果不把用户带回旧项目。
+     */
+    async createThread(): Promise<CodexOperationAccepted> {
       const hostId = this.selectedHostId
-      const accepted = this.pendingThreadStart?.operation
-      if (!hostId || !accepted) throw new Error('缺少创建操作身份。')
-      const operation = await waitForCodexOperation(hostId, accepted)
-      if (!operation.thread_id)
-        throw new Error('创建结果缺少会话身份，请重新核对操作。')
-      const snapshot = await createCodexThreadsClient().read(
+      const workspaceId = this.selectedWorkspaceId
+      if (!hostId || !workspaceId)
+        throw new Error('创建会话前请先选择电脑和项目。')
+      const execution = this.executionOptions
+      const requestKey = buildThreadStartRequestKey(
         hostId,
-        operation.thread_id,
+        workspaceId,
+        execution,
       )
-      this.projection.threadsById[operation.thread_id] = snapshot.thread
-      if (hostId === this.selectedHostId) this.selectThread(operation.thread_id)
-      return snapshot.thread
+      if (this.pendingThreadStart?.requestKey !== requestKey) {
+        this.pendingThreadStart = {
+          requestKey,
+          idempotencyKey: createCodexIdempotencyKey(),
+          operation: null,
+        }
+      }
+      const pending = this.pendingThreadStart
+      if (pending.operation) return pending.operation
+      const accepted = await createCodexThreadsClient().create(
+        hostId,
+        { workspace_id: workspaceId, execution },
+        pending.idempotencyKey,
+      )
+      if (this.pendingThreadStart?.idempotencyKey === pending.idempotencyKey)
+        this.pendingThreadStart = { ...pending, operation: accepted }
+      return accepted
+    },
+
+    async startUnifiedThreadCreation(scope?: {
+      hostId?: string | null
+      workspaceId?: string | null
+    }): Promise<CodexThread | null> {
+      const hostId = scope?.hostId ?? this.selectedHostId
+      const workspaceId = scope?.workspaceId ?? this.selectedWorkspaceId
+      if (!hostId || !workspaceId) {
+        throw new Error('创建会话前请先选择电脑和项目。')
+      }
+      const blocked = this.createThreadBlockReason
+      if (
+        blocked ||
+        hostId !== this.selectedHostId ||
+        workspaceId !== this.selectedWorkspaceId
+      ) {
+        this.threadCreateError = blocked || '当前项目已切换，请重新选择。'
+        this.creatingThreadScope = { hostId, workspaceId }
+        throw new Error(this.threadCreateError)
+      }
+      const execution = this.executionOptions
+      const requestKey = buildThreadStartRequestKey(
+        hostId,
+        workspaceId,
+        execution,
+      )
+      if (
+        threadStartInFlight &&
+        this.creatingThreadScope?.hostId === hostId &&
+        this.creatingThreadScope.workspaceId === workspaceId
+      ) {
+        return threadStartInFlight.promise
+      }
+
+      // 发出首个网络请求前同步标忙，确保所有入口立即同步显示加载态
+      this.createdThreadId = null
+      this.creatingThread = true
+      this.creatingThreadScope = { hostId, workspaceId }
+      this.threadCreateError = null
+      const generation = sessionLoadGeneration
+
+      const isCurrent = () =>
+        generation === sessionLoadGeneration &&
+        this.creatingThreadScope?.hostId === hostId &&
+        this.creatingThreadScope?.workspaceId === workspaceId &&
+        this.pendingThreadStart?.requestKey === requestKey
+      const request = (async (): Promise<CodexThread | null> => {
+        try {
+          const accepted = await this.createThread()
+          if (!isCurrent()) return null
+          const operation = await waitForCodexOperation(hostId, accepted)
+          if (!isCurrent()) return null
+          if (!operation.thread_id)
+            throw new Error('创建结果缺少会话身份，请重新核对操作。')
+          const snapshot = await createCodexThreadsClient().read(
+            hostId,
+            operation.thread_id,
+          )
+          if (!isCurrent()) return null
+          const thread = snapshot.thread
+          if (
+            thread.host_id !== hostId ||
+            thread.workspace_id !== workspaceId ||
+            thread.upstream_thread_id !== operation.thread_id
+          )
+            throw new Error('新会话与原项目不匹配，请重新核对。')
+          this.pendingThreadStart = null
+          if (
+            this.selectedHostId !== hostId ||
+            this.selectedWorkspaceId !== workspaceId
+          )
+            return null
+          this.projection.threadsById[operation.thread_id] = thread
+          this.projection.historyStatusByThread[operation.thread_id] =
+            snapshot.history_status
+          // Only the compose page may select and navigate. A late response on
+          // another route must never change the current conversation.
+          this.createdThreadId = operation.thread_id
+          return thread
+        } catch (error) {
+          if (isCurrent()) {
+            if (
+              (error instanceof CodexOperationError && error.rejected) ||
+              (!this.pendingThreadStart?.operation &&
+                isDefiniteRejection(error))
+            )
+              this.pendingThreadStart = null
+            this.threadCreateError =
+              (error as ApiErrorPayload)?.message || '新建会话失败，请重试。'
+          }
+          throw error
+        } finally {
+          if (
+            threadStartInFlight?.requestKey === requestKey &&
+            generation === sessionLoadGeneration
+          ) {
+            threadStartInFlight = null
+            this.creatingThread = false
+          }
+        }
+      })()
+      threadStartInFlight = { requestKey, promise: request }
+      return request
     },
 
     selectWorkspace(workspaceId: string): void {
+      routeSelectionGeneration += 1
       this.restoreWorkspace(workspaceId)
     },
 
@@ -802,6 +1163,7 @@ export const useCodexSessionStore = defineStore('codex-session', {
     },
 
     selectThread(threadId: string): void {
+      routeSelectionGeneration += 1
       if (this.selectedThreadId !== threadId) this.invalidateSnapshotRecovery()
       this.selectedThreadId = threadId
       const thread = this.projection.threadsById[threadId]
@@ -832,11 +1194,17 @@ export const useCodexSessionStore = defineStore('codex-session', {
       return true
     },
 
-    async restoreRouteSelection(route: CodexTaskRoute): Promise<boolean> {
+    async restoreRouteSelection(
+      route: CodexTaskRoute,
+      scope: 'project' | 'host' = 'project',
+    ): Promise<boolean> {
+      const generation = ++routeSelectionGeneration
+      const stale = () => generation !== routeSelectionGeneration
       this.invalidateSnapshotRecovery()
       this.selectionError = null
       this.workspaceSelectionState = WorkspaceSelectionState.Loading
       await this.loadHosts()
+      if (stale()) return false
       let hostId = route.hostId
       if (hostId && !this.projection.hostsById[hostId]) {
         this.selectedHostId = null
@@ -858,9 +1226,19 @@ export const useCodexSessionStore = defineStore('codex-session', {
         return false
       }
       this.prepareHostSelection(hostId)
+      if (
+        hostId !== this.selectedHostId ||
+        (route.workspaceId && route.workspaceId !== this.selectedWorkspaceId)
+      )
+        this.selectedWorkspaceId = null
+      if (
+        hostId !== this.selectedHostId ||
+        this.selectedThreadId !== route.threadId
+      )
+        this.selectedThreadId = null
       this.selectedHostId = hostId
-      this.selectedWorkspaceId = null
       await this.loadWorkspaces()
+      if (stale()) return false
       let routeThread: CodexThread | undefined
       if (route.threadId) {
         routeThread = this.projection.threadsById[route.threadId]
@@ -872,7 +1250,15 @@ export const useCodexSessionStore = defineStore('codex-session', {
             undefined,
             false,
           )
+          if (stale()) return false
           routeThread = snapshot.thread
+          if (
+            routeThread.host_id !== hostId ||
+            routeThread.upstream_thread_id !== route.threadId
+          ) {
+            this.selectionError = '会话与请求的电脑不匹配。'
+            return false
+          }
         }
         this.projection.threadsById[route.threadId] = routeThread
         if (!this.restoreThread(route.threadId, route.workspaceId)) return false
@@ -889,61 +1275,58 @@ export const useCodexSessionStore = defineStore('codex-session', {
         return false
       }
       if (!this.restoreWorkspace(workspaceId)) return false
-      await this.loadThreads(workspaceId)
+      const list = this.loadThreads(scope === 'host' ? null : workspaceId)
       if (routeThread) {
-        this.projection.threadsById[routeThread.upstream_thread_id] =
-          routeThread
-        return this.restoreThread(routeThread.upstream_thread_id, workspaceId)
+        // List pagination must not delay a verified deep link or its history.
+        void list.catch((error) => {
+          if (!stale()) this.lastError = error as ApiErrorPayload
+        })
+        return true
       }
+      await list
+      if (stale()) return false
       return true
     },
 
-    async createThread(): Promise<CodexOperationAccepted> {
-      if (!this.selectedHostId || !this.selectedWorkspaceId) {
-        throw new Error('创建Codex线程前必须选择主机和工作区。')
-      }
-      const requestKey = buildThreadStartRequestKey(
-        this.selectedHostId,
-        this.selectedWorkspaceId,
-        this.executionOptions,
+    /** A retry can wait for a metadata-only read before it starts its own snapshot. */
+    async retrySelectedHistory(): Promise<string | null> {
+      const realtime = useCodexRealtimeStore()
+      const { selectedHostId, selectedThreadId } = this
+      if (
+        !selectedHostId ||
+        !selectedThreadId ||
+        realtime.historyStatus === 'loading'
       )
-      if (this.pendingThreadStart?.requestKey !== requestKey) {
-        this.pendingThreadStart = {
-          requestKey,
-          idempotencyKey: createCodexIdempotencyKey(),
-          operation: null,
+        return null
+      const generation = sessionLoadGeneration
+      const controller = new AbortController()
+      historyReadControllers.add(controller)
+      const isCurrent = () =>
+        generation === sessionLoadGeneration &&
+        selectedHostId === this.selectedHostId &&
+        selectedThreadId === this.selectedThreadId &&
+        realtime.historyStatus === 'loading'
+      const cancel = () => {
+        if (isCurrent()) realtime.historyStatus = 'idle'
+      }
+      controller.signal.addEventListener('abort', cancel, { once: true })
+      realtime.historyStatus = 'loading'
+      try {
+        await this.loadThreadSnapshot(true, controller.signal)
+        if (!controller.signal.aborted && isCurrent())
+          realtime.historyStatus = 'ready'
+      } catch (error) {
+        if (!controller.signal.aborted && isCurrent()) {
+          realtime.historyStatus = 'failed'
+          return error instanceof Error
+            ? error.message
+            : '会话历史重新加载失败。'
         }
+      } finally {
+        controller.signal.removeEventListener('abort', cancel)
+        historyReadControllers.delete(controller)
       }
-      const pendingThreadStart = this.pendingThreadStart
-      const accepted = await createCodexThreadsClient().create(
-        this.selectedHostId,
-        {
-          workspace_id: this.selectedWorkspaceId,
-          execution: this.executionOptions,
-        },
-        pendingThreadStart.idempotencyKey,
-      )
-      this.pendingThreadStart = {
-        ...pendingThreadStart,
-        operation: accepted,
-      }
-      await this.loadThreads()
-      return accepted
-    },
-
-    clearPendingThreadStart(): void {
-      if (!this.selectedHostId || !this.selectedWorkspaceId) {
-        this.pendingThreadStart = null
-        return
-      }
-      const requestKey = buildThreadStartRequestKey(
-        this.selectedHostId,
-        this.selectedWorkspaceId,
-        this.executionOptions,
-      )
-      if (this.pendingThreadStart?.requestKey === requestKey) {
-        this.pendingThreadStart = null
-      }
+      return null
     },
 
     async loadThreadSnapshot(
@@ -956,12 +1339,22 @@ export const useCodexSessionStore = defineStore('codex-session', {
       const generation = sessionLoadGeneration
       const requestKey = buildSnapshotRecoveryKey(generation, hostId, threadId)
       const flightKey = `${requestKey}:${includeHistory}`
-      if (snapshotLoadInFlight?.key === flightKey) {
+      if (
+        snapshotLoadInFlight?.key === flightKey &&
+        !snapshotLoadInFlight.signal?.aborted
+      ) {
         return snapshotLoadInFlight.promise
       }
       if (snapshotLoadInFlight) {
         await snapshotLoadInFlight.promise.catch(() => undefined)
-        if (signal?.aborted || generation !== sessionLoadGeneration) return
+        if (
+          signal?.aborted ||
+          generation !== sessionLoadGeneration ||
+          this.selectedHostId !== hostId ||
+          this.selectedThreadId !== threadId
+        )
+          return
+        return this.loadThreadSnapshot(includeHistory, signal)
       }
       const recoveryGeneration = this.snapshotRecoveryGeneration + 1
       this.snapshotRecoveryGeneration = recoveryGeneration
@@ -1054,7 +1447,7 @@ export const useCodexSessionStore = defineStore('codex-session', {
           }
         }
       })()
-      snapshotLoadInFlight = { key: flightKey, promise: request }
+      snapshotLoadInFlight = { key: flightKey, promise: request, signal }
       try {
         await request
       } finally {
@@ -1174,130 +1567,201 @@ export const useCodexSessionStore = defineStore('codex-session', {
       ) {
         return
       }
+      const generation = sessionLoadGeneration
+      if (
+        !this.selectedHost?.capabilities.items.some(
+          (item) => item.code === CodexCapabilityCode.ThreadResume,
+        )
+      )
+        throw new Error('电脑暂不支持恢复此会话。')
       const accepted = await createCodexThreadsClient().resume(
         hostId,
         threadId,
         this.executionOptions,
       )
       await waitForCodexOperation(hostId, accepted)
+      if (
+        generation !== sessionLoadGeneration ||
+        this.selectedHostId !== hostId ||
+        this.selectedThreadId !== threadId
+      )
+        throw new Error('会话已切换，原消息尚未发送。')
       this.resumedThreadIds.push(threadId)
       await this.loadThreadSnapshot()
     },
 
     async sendMessage(message: string): Promise<CodexOperationAccepted> {
-      const submissionBlockReason = getCodexTurnSubmissionBlockReason(
-        useCodexRealtimeStore().status,
-        this.selectedHost,
-      )
-      if (submissionBlockReason) throw new Error(submissionBlockReason)
-      const normalizedMessage = message.trim()
-      if (
-        !this.selectedHostId ||
-        !this.selectedThreadId ||
-        !normalizedMessage
-      ) {
-        throw new Error('发送消息前必须选择线程并输入内容。')
-      }
-      const hostId = this.selectedHostId
-      const threadId = this.selectedThreadId
       const thread = this.selectedThread
-      if (thread?.archived) {
-        throw new Error('已归档会话不能发送新消息。')
-      }
-      const submission: FailedCodexTurnSubmission = {
+      if (this.turnWriteBlockReason) throw new Error(this.turnWriteBlockReason)
+      if (!thread || !message.trim())
+        throw new Error('请先选择会话并输入内容。')
+      if (
+        this.selectedSubmissionPhase &&
+        this.selectedSubmissionPhase !== 'failed'
+      )
+        throw new Error('上一条消息仍待确认，请先核对状态。')
+      const submission: CodexTurnSubmission = {
         clientOperationId: createCodexIdempotencyKey(),
-        hostId,
-        threadId,
-        message: normalizedMessage,
+        hostId: thread.host_id,
+        threadId: thread.upstream_thread_id,
+        workspaceId: thread.workspace_id,
+        message: message.trim(),
         execution: { ...this.executionOptions },
-        activeTurn: Boolean(thread?.active_turn_id),
+        activeTurnId: thread.active_turn_id,
       }
       this.appendOptimisticUserMessage(
         submission.message,
         submission.clientOperationId,
       )
-      return this.submitTurnMessage(submission, thread?.workspace_id ?? null)
+      return this.submitTurnMessage(submission)
     },
 
-    /** 用户明确触发失败消息的重试，复用原 client operation id。 */
+    getFailedSubmissionMessage(clientOperationId: string): string | null {
+      const item = this.failedTurnByOperationId[clientOperationId]
+      if (
+        !item ||
+        this.optimisticPhaseByOperationId[clientOperationId] !== 'failed' ||
+        item.hostId !== this.selectedHostId ||
+        item.threadId !== this.selectedThreadId ||
+        item.workspaceId !== this.selectedWorkspaceId
+      )
+        return null
+      return item.message
+    },
+
     async retryMessage(
       clientOperationId: string,
     ): Promise<CodexOperationAccepted> {
-      const submissionBlockReason = getCodexTurnSubmissionBlockReason(
-        useCodexRealtimeStore().status,
-        this.selectedHost,
+      if (this.turnWriteBlockReason) throw new Error(this.turnWriteBlockReason)
+      if (
+        this.selectedSubmissionPhase &&
+        this.selectedSubmissionPhase !== 'failed'
       )
-      if (submissionBlockReason) throw new Error(submissionBlockReason)
+        throw new Error('上一条消息仍待确认，请先核对状态。')
       const submission = this.failedTurnByOperationId[clientOperationId]
-      if (!submission) throw new Error('待重试的消息已不存在。')
-      this.confirmationRequiredOperationIds =
-        this.confirmationRequiredOperationIds.filter(
-          (operationId) => operationId !== clientOperationId,
-        )
+      if (!submission || !this.getFailedSubmissionMessage(clientOperationId))
+        throw new Error('无法重试此消息，请核对原会话状态。')
+      if (
+        submission.activeTurnId !== this.selectedThread?.active_turn_id ||
+        JSON.stringify(submission.execution) !==
+          JSON.stringify(this.executionOptions)
+      )
+        throw new Error('轮次或执行设置已改变，请取回文本并确认后发送。')
       this.markOptimisticUserMessageSending(clientOperationId)
-      return this.submitTurnMessage(submission, this.selectedWorkspaceId)
+      return this.submitTurnMessage(submission)
+    },
+
+    settleSubmission(threadId: string, id: string): void {
+      if (this.submittingByThreadId[threadId]?.clientOperationId === id) {
+        Reflect.deleteProperty(this.submittingByThreadId, threadId)
+        Reflect.deleteProperty(this.pendingTurnByThreadId, threadId)
+      }
+      Reflect.deleteProperty(this.optimisticPhaseByOperationId, id)
+      Reflect.deleteProperty(this.failedTurnByOperationId, id)
+      this.confirmationRequiredOperationIds =
+        this.confirmationRequiredOperationIds.filter((value) => value !== id)
+    },
+
+    failSubmission(submission: CodexTurnSubmission, uncertain: boolean): void {
+      const { clientOperationId: id, threadId } = submission
+      this.failedTurnByOperationId[id] = submission
+      this.optimisticPhaseByOperationId[id] = uncertain
+        ? 'unconfirmed'
+        : 'failed'
+      if (uncertain) {
+        if (!this.confirmationRequiredOperationIds.includes(id))
+          this.confirmationRequiredOperationIds.push(id)
+      } else {
+        Reflect.deleteProperty(this.pendingTurnByThreadId, threadId)
+        this.confirmationRequiredOperationIds =
+          this.confirmationRequiredOperationIds.filter((value) => value !== id)
+      }
+      this.markOptimisticUserMessageFailed(id)
     },
 
     async submitTurnMessage(
-      submission: FailedCodexTurnSubmission,
-      workspaceId: string | null,
+      submission: CodexTurnSubmission,
     ): Promise<CodexOperationAccepted> {
-      let accepted: CodexOperationAccepted
+      const { hostId, threadId, clientOperationId: id } = submission
+      const generation = sessionLoadGeneration
+      this.submittingByThreadId[threadId] = submission
+      this.optimisticPhaseByOperationId[id] = 'sending'
+      const current = () =>
+        generation === sessionLoadGeneration &&
+        this.submittingByThreadId[threadId]?.clientOperationId === id
+      let dispatched = false
       try {
-        if (!submission.activeTurn) await this.ensureThreadReady()
+        if (!submission.activeTurnId) await this.ensureThreadReady()
+        if (
+          !current() ||
+          this.selectedHostId !== hostId ||
+          this.selectedThreadId !== threadId ||
+          this.selectedWorkspaceId !== submission.workspaceId ||
+          this.selectedThread?.active_turn_id !== submission.activeTurnId ||
+          JSON.stringify(this.executionOptions) !==
+            JSON.stringify(submission.execution)
+        )
+          throw new Error('会话或执行设置已改变，消息尚未发送。')
+        const reason = this.turnWriteBlockReason
+        if (reason) throw new Error(reason)
         const request = {
-          client_operation_id: submission.clientOperationId,
+          client_operation_id: id,
           message: submission.message,
           execution: submission.execution,
         }
         const client = createCodexThreadsClient()
-        accepted = submission.activeTurn
-          ? await client.steer(submission.hostId, submission.threadId, request)
-          : await client.startTurn(
-              submission.hostId,
-              submission.threadId,
-              request,
-            )
-        this.pendingTurnByThreadId[submission.threadId] = accepted
-        Reflect.deleteProperty(
-          this.failedTurnByOperationId,
-          submission.clientOperationId,
-        )
-        this.confirmationRequiredOperationIds =
-          this.confirmationRequiredOperationIds.filter(
-            (operationId) => operationId !== submission.clientOperationId,
-          )
+        dispatched = true
+        const accepted = submission.activeTurnId
+          ? await client.steer(hostId, threadId, request)
+          : await client.startTurn(hostId, threadId, request)
+        if (!current()) return accepted
+        this.pendingTurnByThreadId[threadId] = accepted
+        this.optimisticPhaseByOperationId[id] = 'accepted'
+        Reflect.deleteProperty(this.failedTurnByOperationId, id)
+        return accepted
       } catch (error) {
-        this.failedTurnByOperationId[submission.clientOperationId] = submission
-        if (isCodexTurnSubmissionTimeout(error)) {
-          if (
-            !this.confirmationRequiredOperationIds.includes(
-              submission.clientOperationId,
-            )
-          ) {
-            this.confirmationRequiredOperationIds.push(
-              submission.clientOperationId,
-            )
-          }
-        } else {
-          this.confirmationRequiredOperationIds =
-            this.confirmationRequiredOperationIds.filter(
-              (operationId) => operationId !== submission.clientOperationId,
-            )
-        }
-        this.markOptimisticUserMessageFailed(submission.clientOperationId)
+        // A matching server message can precede either the HTTP reply or a lost connection.
+        if (current())
+          this.failSubmission(
+            submission,
+            dispatched && !isDefiniteRejection(error),
+          )
         throw error
       }
+    },
 
-      // The command is already accepted at this point. A best-effort index
-      // refresh must not turn an accepted send into a failed optimistic item
-      // or invite the user to submit the same operation again.
-      try {
-        await this.loadThreads(workspaceId)
-      } catch (error) {
-        this.lastError = error as ApiErrorPayload
+    async verifyPendingSubmission(): Promise<void> {
+      const threadId = this.selectedThreadId
+      const hostId = this.selectedHostId
+      const pending = this.selectedPendingTurn
+      if (!threadId || !hostId || !pending) return
+      const submission = this.submittingByThreadId[threadId]
+      if (!submission || submission.hostId !== hostId) return
+      const operation = await readCodexOperation(hostId, pending)
+      if (
+        this.pendingTurnByThreadId[threadId]?.operation_id !==
+          pending.operation_id ||
+        operation.host_id !== hostId ||
+        (operation.thread_id && operation.thread_id !== threadId)
+      )
+        return
+      if (operation.status === 'completed') {
+        this.updateOptimisticUserMessageStatus(
+          submission.clientOperationId,
+          CodexTimelineItemStatus.Completed,
+        )
+        this.settleSubmission(threadId, submission.clientOperationId)
+        return
       }
-      return accepted
+      if (
+        ['failed', 'cancelled', 'unknown', 'timed_out'].includes(
+          operation.status,
+        )
+      ) {
+        const error = new CodexOperationError(operation)
+        this.failSubmission(submission, !error.rejected)
+        throw error
+      }
     },
 
     async interruptTurn(): Promise<CodexOperationAccepted> {
@@ -1366,11 +1830,17 @@ export const useCodexSessionStore = defineStore('codex-session', {
         await this.loadHosts()
         if (!isCurrentSelection()) return
         if (hostId) {
-          await Promise.all([this.loadWorkspaces(), this.loadThreads()])
+          await Promise.all([
+            this.loadWorkspaces(),
+            this.loadThreads(this.threadQueryWorkspaceId),
+          ])
           if (!isCurrentSelection()) return
         }
         if (!threadId) return
-        await this.loadThreadSnapshot(false, signal)
+        const needsConfirmation = ['unconfirmed', 'accepted'].includes(
+          this.selectedSubmissionPhase ?? '',
+        )
+        await this.loadThreadSnapshot(needsConfirmation, signal)
       })()
       authorityRefreshInFlight = { key: requestKey, promise: request, signal }
       try {
@@ -1417,30 +1887,55 @@ export const useCodexSessionStore = defineStore('codex-session', {
         return
       }
       let selectionsNeedReconciliation = false
-      const resolvedThreadIds = new Set<string>()
+      this.projection = reduceCodexRealtimeBatch(this.projection, events)
       for (const event of events) {
-        if (event.detail.kind === CodexRealtimeEventType.HostSnapshot) {
+        const detail = event.detail
+        if (detail.kind === CodexRealtimeEventType.HostSnapshot)
           selectionsNeedReconciliation = true
-        }
         if (
-          event.detail.kind === CodexRealtimeEventType.HostStatusChanged &&
-          event.detail.status !== CodexHostStatus.Online
-        ) {
-          this.invalidateResumedThreadsForHost(event.detail.host_id)
-        }
-        if (
-          event.header.thread_id &&
-          (event.detail.kind === CodexRealtimeEventType.TurnStarted ||
-            event.detail.kind === CodexRealtimeEventType.TurnCompleted ||
-            event.detail.kind === CodexRealtimeEventType.TurnFailed ||
-            event.detail.kind === CodexRealtimeEventType.TurnInterrupted)
-        ) {
-          resolvedThreadIds.add(event.header.thread_id)
+          detail.kind === CodexRealtimeEventType.HostStatusChanged &&
+          detail.status !== CodexHostStatus.Online
+        )
+          this.invalidateResumedThreadsForHost(detail.host_id)
+        const items =
+          detail.kind === CodexRealtimeEventType.ItemUpsert
+            ? [detail.item]
+            : detail.kind === CodexRealtimeEventType.ThreadSnapshot
+              ? detail.items
+              : []
+        for (const item of items) {
+          const id = item.header.client_operation_id
+          if (
+            id &&
+            item.detail.kind === CodexTimelineItemKind.UserMessage &&
+            this.optimisticPhaseByOperationId[id]
+          )
+            this.settleSubmission(item.header.thread_id, id)
         }
       }
-      this.projection = reduceCodexRealtimeBatch(this.projection, events)
-      for (const threadId of resolvedThreadIds) {
-        Reflect.deleteProperty(this.pendingTurnByThreadId, threadId)
+      // Switching hosts clears the rendered timeline, but does not cancel a submitted operation.
+      if (
+        events.some(
+          (event) =>
+            event.detail.kind === CodexRealtimeEventType.ThreadSnapshot &&
+            event.header.thread_id === this.selectedThreadId,
+        ) &&
+        this.selectedThreadId
+      ) {
+        const submission = this.submittingByThreadId[this.selectedThreadId]
+        if (submission && submission.hostId === this.selectedHostId) {
+          const id = submission.clientOperationId
+          const key = codexItemKey(
+            this.projection,
+            submission.threadId,
+            `local-${id}`,
+          )
+          if (!this.projection.itemsById[key]) {
+            this.appendOptimisticUserMessage(submission.message, id)
+            if (this.failedTurnByOperationId[id])
+              this.markOptimisticUserMessageFailed(id)
+          }
+        }
       }
       if (selectionsNeedReconciliation) this.reconcileSelections()
     },
@@ -1460,6 +1955,7 @@ export const useCodexSessionStore = defineStore('codex-session', {
         this.selectedWorkspaceId = null
         this.selectedThreadId = null
         this.pendingTurnByThreadId = {}
+        this.submittingByThreadId = {}
         this.pendingThreadStart = null
         this.workspaceSelectionState = WorkspaceSelectionState.Revoked
         this.selectionError = '原主机已撤销或当前账号不可见。'
@@ -1574,20 +2070,31 @@ export const useCodexSessionStore = defineStore('codex-session', {
       for (const controller of historyReadControllers) controller.abort()
       historyReadControllers.clear()
       sessionLoadGeneration += 1
+      routeSelectionGeneration += 1
+      this.submittingByThreadId = {}
+      this.archivingByThreadId = {}
+      this.createdThreadId = null
+      this.threadQueryWorkspaceId = null
       hostsLoadInFlight = null
       workspacesLoadInFlight = null
       threadsLoadInFlight = null
       authorityRefreshInFlight = null
       historyLoadInFlight = null
       snapshotLoadInFlight = null
+      threadStartInFlight = null
       this.projection = createCodexSessionProjection()
       this.selectedHostId = null
       this.selectedWorkspaceId = null
       this.selectedThreadId = null
+      this.threadsLoading = false
       this.pendingTurnByThreadId = {}
       this.failedTurnByOperationId = {}
+      this.optimisticPhaseByOperationId = {}
       this.confirmationRequiredOperationIds = []
       this.pendingThreadStart = null
+      this.creatingThread = false
+      this.creatingThreadScope = null
+      this.threadCreateError = null
       this.resumedThreadIds = []
       this.lastError = null
       this.threadSearchTerm = ''

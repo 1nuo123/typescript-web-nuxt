@@ -1,0 +1,506 @@
+[
+  {
+    "name": "03-desktop-chat",
+    "url": "https://nuotop.xyz/codex/tasks/01a19ee5-2e8c-7263-9049-3ee366343c03?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "04-desktop-context-changes",
+    "url": "https://nuotop.xyz/codex/tasks/01a19ee5-2e8c-7263-9049-3ee366343c03?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=changes&contextAnchorItem=msg_00b792fee013a889016ae930cf5fb88195ac684f7483d43538&contextAnchorOffset=-7",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "05-desktop-context-output",
+    "url": "https://nuotop.xyz/codex/tasks/01a19ee5-2e8c-7263-9049-3ee366343c03?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=output&contextAnchorItem=msg_00b792fee013a889016ae930cf5fb88195ac684f7483d43538&contextAnchorOffset=-7",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "06-desktop-context-approvals",
+    "url": "https://nuotop.xyz/codex/tasks/01a19ee5-2e8c-7263-9049-3ee366343c03?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=approvals&contextAnchorItem=msg_00b792fee013a889016ae930cf5fb88195ac684f7483d43538&contextAnchorOffset=-7",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "07-desktop-empty-chat",
+    "url": "https://nuotop.xyz/codex/tasks/01a19ee5-2e8c-7263-9049-3ee366343c03?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "08-desktop-running",
+    "url": "https://nuotop.xyz/codex/tasks/01a19ee5-2e8c-7263-9049-3ee366343c03?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "09-desktop-running-settled",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "10-desktop-new-empty",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "11-desktop-new-running",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1920,
+      "h": 1080
+    }
+  },
+  {
+    "name": "12-laptop-running",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1280,
+      "h": 800
+    }
+  },
+  {
+    "name": "13-mobile-running",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "14-mobile-chat",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "15-mobile-menu",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "16-mobile-rename-modal",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "17-mobile-context",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=changes&contextAnchorItem=01a1ab59-9616-7553-9efd-72bbd47f0e0b&contextAnchorOffset=0",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "18-mobile-context-keyboard",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=changes&contextAnchorItem=01a1ab59-9616-7553-9efd-72bbd47f0e0b&contextAnchorOffset=0",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "19-mobile-320-chat",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 320,
+      "h": 640
+    }
+  },
+  {
+    "name": "20-mobile-execution-settings",
+    "url": "https://nuotop.xyz/codex/settings/execution?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&returnTo=%2Fcodex%2Ftasks%2F01a1ab58-c9c9-7af2-ba53-eccaab8f701c%3FhostId%3Db29b5149-531d-4102-b3bb-101502dc66f1%26workspaceId%3D18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 320,
+      "h": 640
+    }
+  },
+  {
+    "name": "21-desktop-execution-settings",
+    "url": "https://nuotop.xyz/codex/settings/execution?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&returnTo=%2Fcodex%2Ftasks%2F01a1ab58-c9c9-7af2-ba53-eccaab8f701c%3FhostId%3Db29b5149-531d-4102-b3bb-101502dc66f1%26workspaceId%3D18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "22-desktop-settings",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "23-desktop-host-rename",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "24-desktop-host-revoke",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "25-desktop-code-modal",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "26-mobile-settings",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "27-mobile-host-rename",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "28-mobile-code-modal",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "29-mobile-settings-dark",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "30-mobile-completed-initial",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "31-mobile-markdown-bottom",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "32-mobile-copy-feedback",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "33-mobile-navigation",
+    "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "34-mobile-search-empty",
+    "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&search=__ui_audit_no_match__",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "35-mobile-archived",
+    "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&archived=true",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "36-mobile-approvals",
+    "url": "https://nuotop.xyz/codex/approval-center",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "37-mobile-projects",
+    "url": "https://nuotop.xyz/codex/projects",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "38-mobile-project-detail",
+    "url": "https://nuotop.xyz/codex/projects/18cbcc71-b93e-4ac2-a245-ff56321ed2e1?hostId=b29b5149-531d-4102-b3bb-101502dc66f1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "39-mobile-verify-device",
+    "url": "https://nuotop.xyz/codex/verify-device",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "40-desktop-search-empty",
+    "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&search=__ui_audit_no_match__",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "41-desktop-archived",
+    "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&archived=true",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "42-desktop-bottom-menu",
+    "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "43-desktop-settings-dark",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "44-desktop-modal-dark",
+    "url": "https://nuotop.xyz/codex/settings",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "45-desktop-execution-loaded",
+    "url": "https://nuotop.xyz/codex/settings/execution?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&returnTo=/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1%26workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "46-desktop-long-thread",
+    "url": "https://nuotop.xyz/codex/tasks/01a19b0d-38a0-78e1-8953-03465be24459?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "47-desktop-long-output",
+    "url": "https://nuotop.xyz/codex/tasks/01a19b0d-38a0-78e1-8953-03465be24459?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=output&contextAnchorItem=exec-00ca8867-f20e-45f9-aa0c-2bb31f2e7db8&contextAnchorOffset=-49",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "48-desktop-command-expanded",
+    "url": "https://nuotop.xyz/codex/tasks/01a19b0d-38a0-78e1-8953-03465be24459?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=output&contextAnchorItem=exec-00ca8867-f20e-45f9-aa0c-2bb31f2e7db8&contextAnchorOffset=-49",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "49-desktop-diff-list",
+    "url": "https://nuotop.xyz/codex/tasks/01a19b0d-38a0-78e1-8953-03465be24459?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=changes&contextAnchorItem=exec-00ca8867-f20e-45f9-aa0c-2bb31f2e7db8&contextAnchorOffset=-49",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "50-desktop-diff-file",
+    "url": "https://nuotop.xyz/codex/tasks/01a19b0d-38a0-78e1-8953-03465be24459?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&context=changes&contextAnchorItem=exec-00ca8867-f20e-45f9-aa0c-2bb31f2e7db8&contextAnchorOffset=-49&contextItem=exec-00ca8867-f20e-45f9-aa0c-2bb31f2e7db8&diffFile=tmp/storm-build/touch-check.cjs",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "51-mobile-offline-overlay",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "52-landscape-short",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 844,
+      "h": 390
+    }
+  },
+  {
+    "name": "53-tablet-768",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 768,
+      "h": 1024
+    }
+  },
+  {
+    "name": "54-tablet-767",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 767,
+      "h": 1024
+    }
+  },
+  {
+    "name": "56-desktop-menu-dismiss",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "57-desktop-long-prose",
+    "url": "https://nuotop.xyz/codex/tasks/01a1a629-17dd-7932-91a6-fced09faff96?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "58-desktop-markdown-headings",
+    "url": "https://nuotop.xyz/codex/tasks/01a1a62a-ec93-70b1-acd0-50d11cdb41e3?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "59-desktop-projects",
+    "url": "https://nuotop.xyz/codex/projects",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "60-desktop-project-detail",
+    "url": "https://nuotop.xyz/codex/projects/18cbcc71-b93e-4ac2-a245-ff56321ed2e1?hostId=b29b5149-531d-4102-b3bb-101502dc66f1",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "61-desktop-approvals",
+    "url": "https://nuotop.xyz/codex/approval-center",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "62-desktop-verify-device",
+    "url": "https://nuotop.xyz/codex/verify-device",
+    "viewport": {
+      "w": 1366,
+      "h": 768
+    }
+  },
+  {
+    "name": "63-mobile-archived-settled",
+    "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&archived=true",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "64-mobile-code-wrap",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "65-mobile-history-scroll",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  },
+  {
+    "name": "66-mobile-final",
+    "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+    "viewport": {
+      "w": 390,
+      "h": 844
+    }
+  }
+]

@@ -68,7 +68,7 @@ import { AUTH_LAYOUT_NAME } from '~/types/layouts'
 import { AuthSessionStatus } from '~/types/auth'
 import {
   ADMIN_ROUTE_PREFIX,
-  AUTH_GUEST_ROUTES,
+  resolveLoginRedirect,
   PUBLIC_HOME_ROUTE,
   REGISTER_ROUTE,
 } from '~/types/routes'
@@ -94,16 +94,7 @@ const username = ref('')
 const password = ref('')
 const errorMessage = ref('')
 
-const redirectPath = computed(() => {
-  const redirect = route.query.redirect
-
-  return typeof redirect === 'string' &&
-    redirect.startsWith(PUBLIC_HOME_ROUTE) &&
-    !redirect.startsWith('//') &&
-    !(AUTH_GUEST_ROUTES as readonly string[]).includes(redirect)
-    ? redirect
-    : ''
-})
+const redirectPath = computed(() => resolveLoginRedirect(route.query.redirect))
 const postLoginRoute = computed(() => {
   return (
     redirectPath.value ||

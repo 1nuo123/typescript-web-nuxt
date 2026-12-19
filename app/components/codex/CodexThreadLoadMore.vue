@@ -14,17 +14,41 @@
 </template>
 
 <script setup lang="ts">
+const props = withDefaults(
+  defineProps<{
+    workspaceId?: string | null
+  }>(),
+  {
+    workspaceId: undefined,
+  },
+)
+
 const session = useCodexSessionStore()
 const loading = ref(false)
 const error = ref('')
+watch(
+  () => [
+    session.selectedHostId,
+    props.workspaceId === undefined
+      ? session.selectedWorkspaceId
+      : props.workspaceId,
+    session.threadSearchTerm,
+    session.showArchivedThreads,
+  ],
+  () => {
+    error.value = ''
+  },
+)
 const load = async () => {
-  if (loading.value) return
+  if (loading.value || session.threadsLoading) return
   loading.value = true
   error.value = ''
+  const cursor = session.threadNextCursor
   try {
-    await session.loadMoreThreads()
+    await session.loadMoreThreads(props.workspaceId)
   } catch {
-    error.value = '加载失败，已显示的会话保留，请重试。'
+    if (cursor === session.threadNextCursor)
+      error.value = '加载失败，已显示的会话保留，请重试。'
   } finally {
     loading.value = false
   }

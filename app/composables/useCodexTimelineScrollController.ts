@@ -12,6 +12,7 @@ import {
 const FOLLOWING_BOTTOM_TOLERANCE_PX = 8
 const TIMELINE_ESTIMATED_ROW_HEIGHT_PX = 112
 const ITEM_SELECTOR = '[data-codex-item-id]'
+const BLOCK_SELECTOR = '.codex-markdown > *, [data-codex-process-item-id]'
 
 export const isCodexTimelineAtBottom = (element: HTMLElement): boolean =>
   element.scrollHeight - element.scrollTop - element.clientHeight <=
@@ -43,8 +44,12 @@ export const shouldUseSmoothTimelineScroll = (
 
 interface CodexTimelineScrollControllerOptions {
   initialFollowing: boolean
-  onViewportResize?: (height: number) => void
-  persistPosition: (following: boolean, scrollTop: number) => void
+  initialAnchor?: CodexTimelineScrollAnchor | null
+  persistPosition: (
+    following: boolean,
+    scrollTop: number,
+    anchor?: CodexTimelineScrollAnchor | null,
+  ) => void
   recordPerformance?: (
     measurement: ClientPerformanceDiagnosticMeasurement,
   ) => void
@@ -65,11 +70,11 @@ export const useCodexTimelineScrollController = (
   const container = ref<HTMLElement | null>(null)
   const bottomSentinel = ref<HTMLElement | null>(null)
   let intersectionObserver: IntersectionObserver | null = null
-  let resizeObserver: ResizeObserver | null = null
   let animationFrame: number | null = null
+  let touchStartX: number | null = null
   let touchStartY: number | null = null
   let pointerStartY: number | null = null
-  let anchor: CodexTimelineScrollAnchor | null = null
+  let anchor: CodexTimelineScrollAnchor | null = options.initialAnchor ?? null
 
   const isFollowing = computed(
     () => state.value === CodexTimelineScrollState.Following,
@@ -83,7 +88,13 @@ export const useCodexTimelineScrollController = (
 
   const persist = (): void => {
     const element = container.value
-    if (element) options.persistPosition(isFollowing.value, element.scrollTop)
+    if (element) {
+      options.persistPosition(
+        isFollowing.value,
+        element.scrollTop,
+        isFollowing.value ? null : anchor,
+      )
+    }
   }
 
   const detach = (): void => {
@@ -123,20 +134,37 @@ export const useCodexTimelineScrollController = (
   const findAnchor = (): CodexTimelineScrollAnchor | null => {
     const element = container.value
     if (!element) return null
-    const containerTop = element.getBoundingClientRect().top
+    const viewport = element.getBoundingClientRect()
     const items = element.querySelectorAll<HTMLElement>(ITEM_SELECTOR)
     for (const item of items) {
       const rect = item.getBoundingClientRect()
-      if (rect.bottom > containerTop) {
-        const itemId = item.dataset.codexItemId
-        if (itemId) return { itemId, offset: rect.top - containerTop }
+      if (rect.bottom <= viewport.top || rect.top >= viewport.bottom) continue
+      const itemId = item.dataset.codexItemId
+      if (!itemId) continue
+      const result: CodexTimelineScrollAnchor = {
+        itemId,
+        offset: rect.top - viewport.top,
       }
+      // 长回复换行后同一像素可能已经是另一段，以视口上沿的正文块作二次定位。
+      if (rect.top < viewport.top) {
+        const blocks = item.querySelectorAll<HTMLElement>(BLOCK_SELECTOR)
+        for (let index = 0; index < blocks.length; index++) {
+          const block = blocks[index]!.getBoundingClientRect()
+          if (block.bottom <= viewport.top) continue
+          if (block.top < viewport.bottom) {
+            result.blockIndex = index
+            result.blockOffset = block.top - viewport.top
+          }
+          break
+        }
+      }
+      return result
     }
     return null
   }
 
   const captureAnchor = (): CodexTimelineScrollAnchor | null => {
-    anchor = findAnchor()
+    anchor = findAnchor() ?? anchor
     return anchor
   }
 
@@ -151,10 +179,16 @@ export const useCodexTimelineScrollController = (
       `[data-codex-item-id="${escapedItemId}"]`,
     )
     if (!item) return
+    const block =
+      anchor.blockIndex !== undefined
+        ? item.querySelectorAll<HTMLElement>(BLOCK_SELECTOR)[anchor.blockIndex]
+        : undefined
+    const rect = (block ?? item).getBoundingClientRect()
+    const offset = block ? (anchor.blockOffset ?? 0) : anchor.offset
     const delta =
-      item.getBoundingClientRect().top -
+      rect.top -
       element.getBoundingClientRect().top -
-      anchor.offset
+      Math.max(1 - rect.height, offset)
     if (Math.abs(delta) > 0.5) {
       element.scrollTop += delta
       recordPerformance(
@@ -229,31 +263,47 @@ export const useCodexTimelineScrollController = (
     const element = container.value
     if (element && !isFollowing.value) {
       if (isCodexTimelineAtBottom(element)) return follow()
-      // 继续上翻时，后续流式更新应保留当前位置，而不是首次脱离时的位置。
       captureAnchor()
     }
     persist()
   }
 
+  const isNestedScroll = (target: EventTarget | null): boolean => {
+    if (!(target instanceof Element)) return false
+    const nested = target.closest<HTMLElement>('textarea, pre, [tabindex="0"]')
+    return Boolean(nested && nested !== container.value && nested.scrollTop > 0)
+  }
+
   const onWheel = (event: WheelEvent): void => {
-    if (!event.ctrlKey && isUpwardTimelineWheel(event.deltaY)) detach()
+    if (
+      !event.ctrlKey &&
+      Math.abs(event.deltaY) > Math.abs(event.deltaX) &&
+      isUpwardTimelineWheel(event.deltaY) &&
+      !isNestedScroll(event.target)
+    )
+      detach()
   }
 
   const onTouchStart = (event: TouchEvent): void => {
-    touchStartY =
-      event.touches.length > 1 ? null : (event.touches.item(0)?.clientY ?? null)
+    const touch = event.touches.length === 1 ? event.touches.item(0) : null
+    touchStartX = touch?.clientX ?? null
+    touchStartY = touch?.clientY ?? null
   }
 
   const onTouchMove = (event: TouchEvent): void => {
-    const currentY =
-      event.touches.length > 1 ? undefined : event.touches.item(0)?.clientY
+    const touch = event.touches.length === 1 ? event.touches.item(0) : null
+    const currentY = touch?.clientY
     // 手指向下拖动，内容才会向较早的消息滚动。
     if (
       touchStartY !== null &&
       currentY !== undefined &&
-      currentY > touchStartY
+      touchStartX !== null &&
+      touch &&
+      currentY - touchStartY > Math.abs(touch.clientX - touchStartX) &&
+      !isNestedScroll(event.target)
     )
       detach()
+    touchStartX = touch?.clientX ?? null
     touchStartY = currentY ?? null
   }
 
@@ -271,7 +321,18 @@ export const useCodexTimelineScrollController = (
   }
 
   const onKeydown = (event: KeyboardEvent): void => {
-    if (isUpwardTimelineKey(event.key)) detach()
+    if (
+      event.defaultPrevented ||
+      (event.target instanceof Element &&
+        event.target.closest('textarea, input, [contenteditable]'))
+    )
+      return
+    if (
+      (isUpwardTimelineKey(event.key) ||
+        (event.shiftKey && event.key === ' ')) &&
+      !isNestedScroll(event.target)
+    )
+      detach()
   }
 
   const attach = (
@@ -289,7 +350,6 @@ export const useCodexTimelineScrollController = (
       if (following) anchor = null
       else captureAnchor()
     }
-    options.onViewportResize?.(nextContainer.clientHeight)
     if (typeof IntersectionObserver !== 'undefined') {
       intersectionObserver = new IntersectionObserver(
         (entries) => {
@@ -303,24 +363,14 @@ export const useCodexTimelineScrollController = (
       )
       intersectionObserver.observe(nextBottomSentinel)
     }
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver((entries) => {
-        options.onViewportResize?.(
-          entries[0]?.contentRect.height ?? nextContainer.clientHeight,
-        )
-        onCommit()
-      })
-      resizeObserver.observe(nextContainer)
-    }
   }
 
   const dispose = (): void => {
     intersectionObserver?.disconnect()
-    resizeObserver?.disconnect()
     intersectionObserver = null
-    resizeObserver = null
     if (animationFrame !== null) cancelAnimationFrame(animationFrame)
     animationFrame = null
+    touchStartX = null
     touchStartY = null
     pointerStartY = null
   }

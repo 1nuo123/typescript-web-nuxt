@@ -1,0 +1,89 @@
+{
+  "url": "https://nuotop.xyz/login?redirect=/codex/tasks",
+  "viewport": {
+    "w": 1920,
+    "h": 1080
+  },
+  "doc": {
+    "w": 1920,
+    "h": 1080
+  },
+  "text": "登录 | 应用骨架\n\n账号中心\n\n登录\n\n登录后会回到原先访问的页面。\n\n用户名\n密码\n登录\n注册\n返回首页",
+  "headings": [
+    {
+      "text": "登录",
+      "x": 753,
+      "y": 407.140625,
+      "w": 414,
+      "h": 38
+    }
+  ],
+  "controls": [
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": "",
+      "disabled": false,
+      "x": 753,
+      "y": 527.34375,
+      "w": 414,
+      "h": 40
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": "",
+      "disabled": false,
+      "x": 753,
+      "y": 604.84375,
+      "w": 414,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "登录",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 753,
+      "y": 656.84375,
+      "w": 243.578125,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "注册",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1004.578125,
+      "y": 656.84375,
+      "w": 62.8125,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "返回首页",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1075.390625,
+      "y": 656.84375,
+      "w": 91.609375,
+      "h": 40
+    }
+  ],
+  "scrolls": []
+}

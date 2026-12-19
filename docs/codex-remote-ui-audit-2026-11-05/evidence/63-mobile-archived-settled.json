@@ -1,0 +1,125 @@
+{
+  "url": "https://nuotop.xyz/codex/tasks?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&archived=true",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "doc": {
+    "w": 390,
+    "h": 844
+  },
+  "text": "Codex 会话 | 应用骨架\n正在连接实时服务…\nRemote\n\nDESKTOP-VBG4POT\n\n选择主机\nDESKTOP-VBG4POT · 在线\ntest\n审查 20261007 完整功能\n状态未知 · 29天前",
+  "headings": [
+    {
+      "text": "Remote",
+      "x": 16,
+      "y": 12,
+      "w": 270,
+      "h": 24
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "审批通知",
+      "title": "审批通知",
+      "placeholder": null,
+      "x": 294,
+      "y": 14.984375,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "新建会话",
+      "title": "新建会话",
+      "placeholder": null,
+      "disabled": false,
+      "x": 338,
+      "y": 14.984375,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "选择主机\nDESKTOP-VBG4POT · 在线",
+      "label": "选择主机",
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 16,
+      "y": 65.984375,
+      "w": 310,
+      "h": 40
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "Remote 设置",
+      "title": "Remote 设置",
+      "placeholder": null,
+      "x": 334,
+      "y": 65.984375,
+      "w": 40,
+      "h": 40
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "搜索会话",
+      "title": null,
+      "placeholder": "搜索会话",
+      "disabled": false,
+      "x": 16,
+      "y": 117.984375,
+      "w": 358,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "搜索",
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 338,
+      "y": 121.984375,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "test",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 12,
+      "y": 182.984375,
+      "w": 366,
+      "h": 36
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "审查 20261007 完整功能\n状态未知 · 29天前",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 12,
+      "y": 224.984375,
+      "w": 366,
+      "h": 59.96875
+    }
+  ],
+  "scrolls": []
+}

@@ -67,10 +67,11 @@ export const buildCodexTasksRoute = (
   route: Pick<
     CodexTaskRoute,
     'hostId' | 'workspaceId' | 'searchTerm' | 'archived'
-  > = {},
+  > & { compose?: boolean } = {},
 ): string => {
   const query = new URLSearchParams()
   appendCodexTaskRouteQuery(query, route)
+  if (route.compose) query.set('compose', '1')
   const queryString = query.toString()
   return `${CODEX_TASKS_ROUTE}${queryString ? `?${queryString}` : ''}`
 }
@@ -90,12 +91,15 @@ export const buildCodexApprovalsRoute = (
 
 /** 运行设置保持独立页面，避免在会话主视图内展开后压缩时间线。 */
 export const buildCodexExecutionSettingsRoute = (
-  route: Pick<CodexTaskRoute, 'hostId' | 'workspaceId'> & { returnTo?: string } = {},
+  route: Pick<CodexTaskRoute, 'hostId' | 'workspaceId'> & {
+    returnTo?: string
+  } = {},
 ): string => {
   const query = new URLSearchParams()
   if (route.hostId) query.set('hostId', route.hostId)
   if (route.workspaceId) query.set('workspaceId', route.workspaceId)
-  if (route.returnTo?.startsWith(`${CODEX_TASKS_ROUTE}/`)) query.set('returnTo', route.returnTo)
+  if (route.returnTo?.startsWith(`${CODEX_TASKS_ROUTE}/`))
+    query.set('returnTo', route.returnTo)
   const queryString = query.toString()
   return `${CODEX_EXECUTION_SETTINGS_ROUTE}${
     queryString ? `?${queryString}` : ''
@@ -115,3 +119,16 @@ export const buildCodexProjectRoute = (
 }
 
 export const AUTH_GUEST_ROUTES = [LOGIN_ROUTE, REGISTER_ROUTE] as const
+
+/** Login and the guest-only route guard must agree on the return destination. */
+export const resolveLoginRedirect = (value: unknown): string => {
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    /[\\\p{Cc}]/u.test(value)
+  )
+    return ''
+  const path = value.split(/[?#]/, 1)[0]?.replace(/\/+$/, '') || '/'
+  return AUTH_GUEST_ROUTES.some((guest) => guest === path) ? '' : value
+}

@@ -10,7 +10,7 @@
       <button
         v-if="descriptor.availability === 'readable'"
         type="button"
-        class="font-medium hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+        class="min-h-8 font-medium hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
         :aria-expanded="Boolean(viewKey)"
         @click="toggle"
       >
@@ -19,7 +19,7 @@
       <button
         v-else
         type="button"
-        class="font-medium hover:text-ink"
+        class="min-h-8 font-medium hover:text-ink"
         :disabled="reloading"
         @click="reload"
       >
@@ -33,14 +33,51 @@
           >已加载字节 {{ view.chunks[0]?.offset ?? 0 }}–{{ view.nextOffset
           }}{{ view.eof ? ' · 已到末尾' : '' }}</span
         >
-        <button
-          v-if="view.chunks.length"
-          type="button"
-          class="hover:text-ink"
-          @click="copyLoaded"
-        >
-          {{ copied ? '已复制' : '复制已加载片段' }}
-        </button>
+        <div class="flex items-center gap-2">
+          <span
+            v-if="copyStatus"
+            role="status"
+            aria-live="polite"
+            :class="copyFailed ? 'text-danger' : 'text-success'"
+          >
+            {{ copyStatus }}
+          </span>
+          <button
+            v-if="view.chunks.length"
+            type="button"
+            class="min-h-8 rounded px-2 hover:bg-surface-muted hover:text-ink"
+            @click="copyLoaded"
+          >
+            {{
+              view.eof && view.chunks[0]?.offset === 0
+                ? '复制完整内容'
+                : '复制已加载片段'
+            }}
+          </button>
+        </div>
+      </div>
+      <div
+        v-if="manualCopySource !== null"
+        class="grid gap-1 rounded-md border border-warning/30 bg-warning-soft/50 p-2"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-warning">请手动选择下方文本复制</span>
+          <button
+            type="button"
+            class="text-accent hover:underline"
+            @click="manualCopySource = null"
+          >
+            关闭
+          </button>
+        </div>
+        <textarea
+          readonly
+          rows="4"
+          :value="manualCopySource"
+          class="w-full rounded border border-line bg-surface p-2 font-mono text-xs text-ink select-all"
+          aria-label="手动选择复制正文片段"
+          @focus="($event.target as HTMLTextAreaElement).select()"
+        />
       </div>
       <div
         class="max-h-80 overflow-auto rounded-md border border-line bg-surface-muted p-3 text-sm leading-6 text-ink"
@@ -50,7 +87,7 @@
         <pre
           v-for="chunk in view.chunks"
           :key="chunk.offset"
-          class="m-0 whitespace-pre-wrap break-words font-mono"
+          class="m-0 whitespace-pre-wrap break-words font-mono text-[0.8125rem] leading-[1.3125rem]"
           >{{ chunk.text }}</pre
         >
       </div>
@@ -58,7 +95,7 @@
       <button
         v-if="view.expired"
         type="button"
-        class="justify-self-start font-medium hover:text-ink"
+        class="min-h-8 justify-self-start font-medium hover:text-ink"
         :disabled="reloading"
         @click="reload"
       >
@@ -68,7 +105,7 @@
         v-else-if="!view.eof"
         type="button"
         :disabled="view.loading"
-        class="justify-self-start font-medium hover:text-ink disabled:opacity-50"
+        class="min-h-8 justify-self-start font-medium hover:text-ink disabled:opacity-50"
         @click="loadNext"
       >
         {{
@@ -83,6 +120,7 @@
 import type { CodexContentDescriptor } from '~/types/codex-content'
 import { useCodexContentStore } from '~/stores/codex-content'
 import { useCodexSessionStore } from '~/stores/codex-session'
+import { copyCodexText } from '~/utils/codex-presentation'
 
 const props = defineProps<{
   descriptor: CodexContentDescriptor
@@ -92,23 +130,40 @@ const props = defineProps<{
 const content = useCodexContentStore()
 const session = useCodexSessionStore()
 const viewKey = ref<string | null>(null)
-const copied = ref(false)
+const copyStatus = ref('')
+const copyFailed = ref(false)
+const manualCopySource = ref<string | null>(null)
 const reloading = ref(false)
 const reloadError = ref<string | null>(null)
+let copyRequest = 0
+let copyTimer: ReturnType<typeof setTimeout> | null = null
+
 const view = computed(() =>
   viewKey.value ? content.views[viewKey.value] : null,
 )
 const formatBytes = (bytes: number): string =>
   bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KiB`
+
+const resetCopyState = (): void => {
+  copyRequest++
+  if (copyTimer) clearTimeout(copyTimer)
+  copyTimer = null
+  copyStatus.value = ''
+  copyFailed.value = false
+  manualCopySource.value = null
+}
+
 const close = (): void => {
   if (viewKey.value) content.release(viewKey.value)
   viewKey.value = null
-  copied.value = false
+  resetCopyState()
 }
 const loadNext = async (): Promise<void> => {
   if (!viewKey.value) return
-  await content.readNext(viewKey.value)
-  session.evictTimelineBodies([props.itemId])
+  const key = viewKey.value
+  resetCopyState()
+  await content.readNext(key)
+  if (viewKey.value === key) session.evictTimelineBodies([props.itemId])
 }
 const toggle = async (): Promise<void> => {
   if (viewKey.value) {
@@ -140,10 +195,22 @@ const reload = async (): Promise<void> => {
 }
 const copyLoaded = async (): Promise<void> => {
   if (!view.value) return
-  await navigator.clipboard.writeText(
-    view.value.chunks.map((chunk) => chunk.text).join(''),
-  )
-  copied.value = true
+  resetCopyState()
+  const request = copyRequest
+  const text = view.value.chunks.map((chunk) => chunk.text).join('')
+  const result = await copyCodexText(text)
+  if (request !== copyRequest) return
+  if (result.ok) {
+    copyStatus.value = '已复制'
+    copyFailed.value = false
+    copyTimer = setTimeout(() => {
+      copyStatus.value = ''
+    }, 2000)
+    return
+  }
+  copyStatus.value = result.reason
+  copyFailed.value = true
+  manualCopySource.value = text
 }
 watch(
   [

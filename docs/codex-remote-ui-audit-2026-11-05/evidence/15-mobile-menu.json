@@ -1,0 +1,152 @@
+{
+  "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "doc": {
+    "w": 390,
+    "h": 844
+  },
+  "text": "Codex 会话详情 | 应用骨架\nUI 检查专用：不要使用任何工具、命令或文件。请仅输出一段500字中文界面设计说明、一个3列4行Markdown表格、一个含120字符单行字母的代码块，最后写 UI_AUDIT_DONE。\n\ntest · DESKTOP-VBG4POT · 正在执行\n\n中断\n重命名\n置顶\n压缩上下文\n归档\n你\n\nUI 检查专用：不要使用任何工具、命令或文件。请仅输出一段500字中文界面设计说明、一个3列4行Markdown表格、一个含120字符单行字母的代码块，最后写 UI_AUDIT_DONE。\n\n状态\n\ngpt-6-astra · high · 完全访问 · 不请求普通命令审批\n\n状态\n\n正在执行\n\n发送给 Codex\n指令会加入当前会话\n追加指令",
+  "headings": [
+    {
+      "text": "UI 检查专用：不要使用任何工具、命令或文件。请仅输出一段500字中文界面设计说明、一个3列4行Markdown表格、一个含120字符单行字母的代码块，最后写 UI_AUDIT_DONE。",
+      "x": 52,
+      "y": 14.25,
+      "w": 134,
+      "h": 19.984375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "会话上下文",
+      "title": "会话上下文",
+      "placeholder": null,
+      "disabled": false,
+      "x": 194,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "运行设置",
+      "title": "运行设置",
+      "placeholder": null,
+      "x": 234,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "中断",
+      "label": null,
+      "title": "中断当前会话",
+      "placeholder": null,
+      "disabled": false,
+      "x": 274,
+      "y": 17.5,
+      "w": 64,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "重命名",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 223,
+      "y": 58.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "置顶",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 223,
+      "y": 90.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "压缩上下文",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 223,
+      "y": 122.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 223,
+      "y": 154.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "TEXTAREA",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": "向正在运行的会话追加指令…",
+      "disabled": false,
+      "x": 13,
+      "y": 687,
+      "w": 364,
+      "h": 96
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "追加指令",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 273,
+      "y": 787,
+      "w": 92,
+      "h": 32
+    }
+  ],
+  "scrolls": []
+}

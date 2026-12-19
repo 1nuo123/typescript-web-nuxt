@@ -1,0 +1,172 @@
+{
+  "url": "https://nuotop.xyz/codex/approval-center",
+  "viewport": {
+    "w": 1366,
+    "h": 768
+  },
+  "doc": {
+    "w": 1366,
+    "h": 768
+  },
+  "text": "Codex 审批 | 应用骨架\n正在连接实时服务…\nCodex Remote\n选择主机\n选择主机\nDESKTOP-VBG4POT\n新建会话\n\n项目\n\n选择项目\n会话\n已归档\n\n当前项目还没有会话。\n\n搜索会话\n已归档\n设置\n审批\n\n0 项待处理\n\n当前安全\n\n没有待处理审批\n\n新的命令、文件变更或权限请求会实时出现在这里。",
+  "headings": [
+    {
+      "text": "审批",
+      "x": 434,
+      "y": 76,
+      "w": 58.59375,
+      "h": 37.328125
+    },
+    {
+      "text": "没有待处理审批",
+      "x": 530,
+      "y": 277.3125,
+      "w": 162.125,
+      "h": 30
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "审批通知",
+      "title": "审批通知",
+      "placeholder": null,
+      "x": 231,
+      "y": 16,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "选择主机\nDESKTOP-VBG4POT",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 12,
+      "y": 64,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "新建会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 12,
+      "y": 108,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "搜索会话",
+      "title": null,
+      "placeholder": "搜索会话",
+      "disabled": false,
+      "x": 12,
+      "y": 226.484375,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "搜索",
+      "title": "搜索",
+      "placeholder": null,
+      "disabled": false,
+      "x": 235,
+      "y": 230.484375,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 14,
+      "y": 272.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 139.5,
+      "y": 272.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "搜索会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 8,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 97,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "设置",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 186,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "收起导航",
+      "title": "收起导航",
+      "placeholder": null,
+      "disabled": false,
+      "x": 296,
+      "y": 18,
+      "w": 36,
+      "h": 36
+    }
+  ],
+  "scrolls": []
+}

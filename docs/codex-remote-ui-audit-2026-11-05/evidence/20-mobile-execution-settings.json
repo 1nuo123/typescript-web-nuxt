@@ -1,0 +1,88 @@
+{
+  "url": "https://nuotop.xyz/codex/settings/execution?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1&returnTo=%2Fcodex%2Ftasks%2F01a1ab58-c9c9-7af2-ba53-eccaab8f701c%3FhostId%3Db29b5149-531d-4102-b3bb-101502dc66f1%26workspaceId%3D18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+  "viewport": {
+    "w": 320,
+    "h": 640
+  },
+  "doc": {
+    "w": 320,
+    "h": 640
+  },
+  "text": "Codex 运行设置 | 应用骨架\nRemote\n运行设置\n运行设置\n\nDESKTOP-VBG4POT · test\n\n模型\n继承本机项目配置\nGPT-6.1-Sol\nGPT-6-Astra\nGPT-6-Sol\nGPT-6-Luna\nGPT-5.6-Sol\nGPT-6.1 Terra\nGPT-5.6-Terra\nGPT-5.6-Luna\nGPT-5.5\n推理强度\n继承推理强度\nlow\nmedium\nhigh\nxhigh\nmax\nultra\n访问模式\n继承本机项目配置\n受限访问 · 命令需要审批\n完全访问 · 不请求普通命令审批\n\n本机确认：gpt-6-astra · high · danger-full-access / never；设置在下一轮使用。\n\n保存运行设置",
+  "headings": [
+    {
+      "text": "运行设置",
+      "x": 16,
+      "y": 88,
+      "w": 278,
+      "h": 33.59375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 3.5,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "继承本机项目配置\nGPT-6.1-Sol\nGPT-6-Astra\nGPT-6-Sol\nGPT-6-Luna\nGPT-5.6-Sol\nGPT-6.1 Terra\nGPT-5.6-Terra\nGPT-5.6-Luna\nGPT-5.5",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 16,
+      "y": 216.078125,
+      "w": 278,
+      "h": 40
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "继承推理强度\nlow\nmedium\nhigh\nxhigh\nmax\nultra",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 16,
+      "y": 297.578125,
+      "w": 278,
+      "h": 40
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "继承本机项目配置\n受限访问 · 命令需要审批\n完全访问 · 不请求普通命令审批",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 16,
+      "y": 379.078125,
+      "w": 278,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "保存运行设置",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 173.59375,
+      "y": 512.046875,
+      "w": 120.40625,
+      "h": 40
+    }
+  ],
+  "scrolls": []
+}

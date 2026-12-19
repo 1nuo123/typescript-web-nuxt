@@ -1,0 +1,229 @@
+{
+  "url": "https://nuotop.xyz/codex/projects",
+  "viewport": {
+    "w": 1366,
+    "h": 768
+  },
+  "doc": {
+    "w": 1366,
+    "h": 768
+  },
+  "text": "Codex 项目 | 应用骨架\n连接已恢复，正在同步任务和待审批状态。\nCodex Remote\n选择主机\n选择主机\nDESKTOP-VBG4POT\n新建会话\n\n项目\n\ntest\n选择项目\n会话\n已归档\n搜索会话\n已归档\n设置\n项目\n主机\nDESKTOP-VBG4POT\ntest\n未识别分支 / 可用\n隔离工作树",
+  "headings": [
+    {
+      "text": "项目",
+      "x": 383,
+      "y": 76,
+      "w": 870,
+      "h": 31.984375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "审批通知",
+      "title": "审批通知",
+      "placeholder": null,
+      "x": 231,
+      "y": 16,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "选择主机\nDESKTOP-VBG4POT",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 12,
+      "y": 64,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "新建会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 12,
+      "y": 108,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "test",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 12,
+      "y": 182.5,
+      "w": 223,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "置顶项目",
+      "title": "置顶项目",
+      "placeholder": null,
+      "disabled": false,
+      "x": 235,
+      "y": 184.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "搜索会话",
+      "title": null,
+      "placeholder": "搜索会话",
+      "disabled": false,
+      "x": 12,
+      "y": 262.484375,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "搜索",
+      "title": "搜索",
+      "placeholder": null,
+      "disabled": false,
+      "x": 235,
+      "y": 266.484375,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 14,
+      "y": 308.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 139.5,
+      "y": 308.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "搜索会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 8,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 97,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "设置",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 186,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "收起导航",
+      "title": "收起导航",
+      "placeholder": null,
+      "disabled": false,
+      "x": 296,
+      "y": 18,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "DESKTOP-VBG4POT",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 400,
+      "y": 199.484375,
+      "w": 836,
+      "h": 40
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "test\n未识别分支 / 可用",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 400,
+      "y": 297.484375,
+      "w": 248,
+      "h": 41.96875
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "启用隔离工作树",
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 632,
+      "y": 364.453125,
+      "w": 16,
+      "h": 16
+    }
+  ],
+  "scrolls": []
+}

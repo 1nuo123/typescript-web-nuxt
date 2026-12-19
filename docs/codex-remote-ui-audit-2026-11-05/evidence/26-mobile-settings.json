@@ -1,0 +1,193 @@
+{
+  "url": "https://nuotop.xyz/codex/settings",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "doc": {
+    "w": 390,
+    "h": 844
+  },
+  "text": "Codex 电脑 | 应用骨架\nRemote\n电脑设置\n电脑\n\n1 台已连接，1 台已登记\n\n连接我的电脑\nDESKTOP-VBG4POT\n在线\n兼容\n\nwindows · Agent 0.1.48 · stable\n\n进入工作台\n连接\n浏览器实时连接\n已连接\n事件流代次\ncodex-browser-stream-v2\n使用用户代码连接\n通知\n系统通知\n开启通知\n\n通知仅在 Remote 页面保持打开时可用。\n\n外观\n\n选择适合你的阅读主题。\n\n跟随系统\n浅色\n深色",
+  "headings": [
+    {
+      "text": "电脑",
+      "x": 16,
+      "y": 88,
+      "w": 348,
+      "h": 33.59375
+    },
+    {
+      "text": "DESKTOP-VBG4POT",
+      "x": 85,
+      "y": 265.578125,
+      "w": 139.953125,
+      "h": 19.984375
+    },
+    {
+      "text": "连接",
+      "x": 16,
+      "y": 417.5625,
+      "w": 348,
+      "h": 24
+    },
+    {
+      "text": "通知",
+      "x": 16,
+      "y": 641.53125,
+      "w": 348,
+      "h": 24
+    },
+    {
+      "text": "外观",
+      "x": 16,
+      "y": 812.53125,
+      "w": 132,
+      "h": 19.984375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 3.5,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "连接我的电脑",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 16,
+      "y": 161.578125,
+      "w": 348,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "进入工作台",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 184,
+      "y": 323.5625,
+      "w": 91,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "重命名电脑",
+      "title": "重命名电脑",
+      "placeholder": null,
+      "disabled": false,
+      "x": 279,
+      "y": 323.5625,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "撤销电脑",
+      "title": "撤销电脑",
+      "placeholder": null,
+      "disabled": false,
+      "x": 315,
+      "y": 323.5625,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "使用用户代码连接",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 16,
+      "y": 564.53125,
+      "w": 130,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "开启通知",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 269,
+      "y": 692.53125,
+      "w": 78,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "跟随系统",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 170,
+      "y": 816.515625,
+      "w": 78,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "浅色",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 252,
+      "y": 816.515625,
+      "w": 52,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "深色",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 308,
+      "y": 816.515625,
+      "w": 52,
+      "h": 32
+    }
+  ],
+  "scrolls": [
+    {
+      "tag": "SECTION",
+      "cls": "codex-page mx-auto grid h-full w-full min-w-0 max-w-4xl grid-cols-1 gap-8 overflow-y-auto p-4 sm:p-6",
+      "top": 0,
+      "height": 844,
+      "scrollHeight": 877,
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844
+    }
+  ]
+}

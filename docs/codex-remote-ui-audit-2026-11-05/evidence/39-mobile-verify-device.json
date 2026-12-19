@@ -1,0 +1,101 @@
+{
+  "url": "https://nuotop.xyz/codex/verify-device",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "doc": {
+    "w": 390,
+    "h": 844
+  },
+  "text": "验证电脑 | 应用骨架\n连接已恢复，正在同步任务和待审批状态。\nRemote\n验证电脑\n验证电脑\n打开连接助手\n\n内部体验安装包\n\n此包未完成正式代码签名和自动更新发布。请只从本页下载，并在安装前核对 SHA-256。\n\n版本 0.1.47 · SHA-256\n\ncc0bb71ab0a49c617458ea9893f9c05c1fec7281c5859615abb029b503cbefda\n我已了解这是内部体验包，并会使用自己的账号完成设备授权。\n用户代码\n读取电脑\n下载 Agent 0.1.47",
+  "headings": [
+    {
+      "text": "验证电脑",
+      "x": 16,
+      "y": 88,
+      "w": 348,
+      "h": 33.59375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 3.5,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "打开连接助手",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 16,
+      "y": 166.59375,
+      "w": 348,
+      "h": 40
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "已了解内部体验包风险",
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 37,
+      "y": 409.046875,
+      "w": 16,
+      "h": 16
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": "ABCD-EFGH",
+      "disabled": false,
+      "x": 37,
+      "y": 530.515625,
+      "w": 306,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "读取电脑",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 37,
+      "y": 586.515625,
+      "w": 306,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "下载 Agent 0.1.47",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 37,
+      "y": 642.515625,
+      "w": 306,
+      "h": 40
+    }
+  ],
+  "scrolls": []
+}

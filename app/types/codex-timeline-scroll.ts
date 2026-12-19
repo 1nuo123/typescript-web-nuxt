@@ -9,4 +9,6 @@ export enum CodexTimelineScrollState {
 export interface CodexTimelineScrollAnchor {
   itemId: string
   offset: number
+  blockIndex?: number
+  blockOffset?: number
 }

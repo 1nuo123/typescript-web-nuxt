@@ -2,6 +2,7 @@ import { AdminBoundaryPolicy } from '~/types/auth'
 import {
   ADMIN_ROUTE_PREFIX,
   LOGIN_ROUTE,
+  resolveLoginRedirect,
   PUBLIC_HOME_ROUTE,
 } from '~/types/routes'
 
@@ -27,11 +28,15 @@ export default defineNuxtRouteMiddleware(async (to) => {
     await authStore.initSession()
 
     if (authStore.isAuthenticated) {
+      const safeQueryRedirect = resolveLoginRedirect(to.query.redirect)
       const authenticatedRedirect = authStore.isAdmin
         ? ADMIN_ROUTE_PREFIX
         : PUBLIC_HOME_ROUTE
 
-      return navigateTo(String(to.meta.redirectTo || authenticatedRedirect))
+      return navigateTo(
+        safeQueryRedirect ||
+          String(to.meta.redirectTo || authenticatedRedirect),
+      )
     }
   }
 

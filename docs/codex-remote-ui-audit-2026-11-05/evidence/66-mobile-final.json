@@ -1,0 +1,190 @@
+{
+  "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "doc": {
+    "w": 390,
+    "h": 844
+  },
+  "text": "Codex 会话详情 | 应用骨架\nUI检查 2026-11-05\n\ntest · DESKTOP-VBG4POT · 空闲\n\n状态\nCodex\n\n界面以清晰的信息层级组织内容帮助用户快速找到目标。首页应突出核心任务并将次要操作收纳至最合适的位置。导航应保持稳定的位置与明确命名让页面切换更加自然。整体布局采用统一网格并通过合理的留白建立阅读节奏。色彩围绕品牌主色展开避免过多高饱和色造成视觉干扰。文字使用清楚易读的字体并根据重要程度设置不同字号。正文行距与段落间距应保持协调减少长时间阅读的负担。主要按钮需要足够醒目并提供明确的动词描述操作结果。次要按钮采用较轻视觉权重避免与关键操作争夺注意力。输入区域应展示必要提示并在用户填写后及时反馈错误。错误信息说明具体原因并给出可以立即执行的修正建议。加载过程提供清晰进度提示帮助用户理解系统当前状态。空白状态应解释暂无内容的原因并引导用户开始下一步。图标保持统一的线条风格并搭配必要文字降低识别成本。图片优先服务内容表达并保持统一比例与清晰展示效果。移动端布局应根据屏幕宽度调整确保关键内容始终可见。交互控件需要预留足够点击空间避免相邻操作产生误触。键盘操作应拥有清晰焦点顺序并支持快捷方式完成任务。动效时长应保持克制并尊重用户偏好避免打断主要任务。最终通过统一的视觉规范和及时反馈形成可靠使用体验。\n\n设计维度界面要求预期效果信息层级突出核心任务与主要入口缩短查找路径视觉表达统一字体、色彩与间距提高阅读效率交互反馈明确呈现状态与修正建议降低操作成本\ntext\nABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOP\n\n\nUI_AUDIT_DONE\n\n发送给 Codex\n发送",
+  "headings": [
+    {
+      "text": "UI检查 2026-11-05",
+      "x": 52,
+      "y": 14.25,
+      "w": 206,
+      "h": 19.984375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "会话上下文",
+      "title": "会话上下文",
+      "placeholder": null,
+      "disabled": false,
+      "x": 266,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "运行设置",
+      "title": "运行设置",
+      "placeholder": null,
+      "x": 306,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 223,
+      "y": 90.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 223,
+      "y": 122.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 223,
+      "y": 154.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 223,
+      "y": 186.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "复制代码",
+      "title": "复制代码",
+      "placeholder": null,
+      "disabled": false,
+      "x": 293,
+      "y": 445.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "关闭代码换行",
+      "title": "关闭代码换行",
+      "placeholder": null,
+      "disabled": false,
+      "x": 329,
+      "y": 445.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "复制完整 Markdown",
+      "title": "复制完整 Markdown",
+      "placeholder": null,
+      "disabled": false,
+      "x": 20,
+      "y": 635.78125,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "TEXTAREA",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": "描述要在本机完成的工作…",
+      "disabled": false,
+      "x": 13,
+      "y": 687,
+      "w": 364,
+      "h": 96
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "发送",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 299,
+      "y": 787,
+      "w": 66,
+      "h": 32
+    }
+  ],
+  "scrolls": [
+    {
+      "tag": "DIV",
+      "cls": "h-full min-h-0 max-w-full touch-pan-y overflow-x-hidden overflow-y-auto overscroll-x-none overscroll-y-contain px-1",
+      "top": 997,
+      "height": 594,
+      "scrollHeight": 1610,
+      "x": 8,
+      "y": 76,
+      "w": 374,
+      "h": 594
+    }
+  ]
+}

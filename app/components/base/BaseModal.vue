@@ -14,13 +14,14 @@
         aria-modal="true"
         :aria-labelledby="title ? titleId : undefined"
         :aria-describedby="description ? descriptionId : undefined"
-        @keydown.esc="$emit('close')"
+        @keydown.esc.stop="$emit('close')"
         @keydown.tab="handleTab"
       >
         <button
           class="base-modal__backdrop absolute inset-0 border-0 bg-[rgb(15_18_24/0.52)] backdrop-blur-xs"
           type="button"
           aria-label="关闭弹窗"
+          tabindex="-1"
           @click="$emit('close')"
         />
         <section
@@ -110,6 +111,7 @@ const fallbackId = useId()
 const panelElement = ref<HTMLElement | null>(null)
 const previousActiveElement = ref<HTMLElement | null>(null)
 const previousBodyOverflow = ref<string | null>(null)
+const appliedRootInert = ref(false)
 const titleId = computed(() => `modal-${fallbackId}-title`)
 const descriptionId = computed(() => `modal-${fallbackId}-description`)
 
@@ -126,7 +128,13 @@ const focusableSelector = [
 const getFocusableElements = () => {
   return Array.from(
     panelElement.value?.querySelectorAll<HTMLElement>(focusableSelector) ?? [],
-  ).filter((element) => !element.hasAttribute('disabled'))
+  ).filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.matches(':disabled, [type="hidden"]') &&
+      !element.closest('[hidden], [inert]') &&
+      getComputedStyle(element).display !== 'none',
+  )
 }
 
 const restoreDocumentState = () => {
@@ -134,12 +142,22 @@ const restoreDocumentState = () => {
     return
   }
 
+  if (appliedRootInert.value) {
+    const appRoot = document.getElementById('__nuxt')
+    if (appRoot) {
+      appRoot.inert = false
+    }
+    appliedRootInert.value = false
+  }
+
   if (previousBodyOverflow.value !== null) {
     document.body.style.overflow = previousBodyOverflow.value
     previousBodyOverflow.value = null
   }
 
-  previousActiveElement.value?.focus()
+  if (previousActiveElement.value?.isConnected) {
+    previousActiveElement.value.focus()
+  }
   previousActiveElement.value = null
 }
 
@@ -155,17 +173,30 @@ const handleTab = (event: KeyboardEvent) => {
   const firstElement = focusableElements.at(0)
   const lastElement = focusableElements.at(-1)
 
-  if (!firstElement) {
+  if (!firstElement || !lastElement) {
     return
   }
 
-  if (event.shiftKey && document.activeElement === firstElement) {
+  const active = document.activeElement as HTMLElement | null
+  const insidePanel = Boolean(active && panelElement.value?.contains(active))
+
+  if (!insidePanel) {
     event.preventDefault()
-    lastElement?.focus()
+    const target = event.shiftKey ? lastElement : firstElement
+    target.focus()
     return
   }
 
-  if (!event.shiftKey && document.activeElement === lastElement) {
+  if (
+    event.shiftKey &&
+    (active === firstElement || active === panelElement.value)
+  ) {
+    event.preventDefault()
+    lastElement.focus()
+    return
+  }
+
+  if (!event.shiftKey && active === lastElement) {
     event.preventDefault()
     firstElement.focus()
   }
@@ -185,9 +216,15 @@ watch(
           : null
       previousBodyOverflow.value = document.body.style.overflow
       document.body.style.overflow = 'hidden'
+      const appRoot = document.getElementById('__nuxt')
+      if (appRoot && !appRoot.inert) {
+        appRoot.inert = true
+        appliedRootInert.value = true
+      }
 
       await nextTick()
-
+      if (!props.open || panelElement.value?.contains(document.activeElement))
+        return
       const focusTarget = getFocusableElements()[0] ?? panelElement.value
       focusTarget?.focus()
       return

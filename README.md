@@ -52,7 +52,7 @@ pnpm release:check
 
 Playwright E2E uses isolated `http://127.0.0.1:3320` and never reuses an unknown server. Set `NUXT_TEST_HOST` only to test an explicitly selected deployed environment.
 
-当前仓库未提供 `.github/workflows` 流水线；CI 行为仅由 `playwright.config.ts` 在 `CI` 环境变量下控制。接入流水线时仍需执行 `pnpm release:check`。
+生产镜像由 `.github/workflows/production-image.yml` 在 `main` 分支推送时自动预检生产 Compose 覆盖文件、构建不可变镜像（`ghcr.io/1nuo123/typescript-web-nuxt:<commit-sha>`，含 Provenance、SBOM 与 OCI 提交标签）并推送到 GHCR。合并发布前应在本地执行 `pnpm release:check` 与后端仓库的 `deploy/local-release-check.ps1`。
 
 ## Runtime Config
 
@@ -94,19 +94,22 @@ endpoint 未启用时必须保持功能开关关闭。
 
 Production should place Nuxt and FastAPI behind one HTTPS gateway origin. The backend browser login/refresh endpoints keep the refresh token in a Secure, httpOnly, SameSite cookie; Nuxt stores only the short-lived access token in memory and never reads the refresh token. Use a single public REST namespace such as `NUXT_PUBLIC_API_BASE_URL=/api` so browser cookie paths match the request path; production WSS should be derived from or proxied at the same HTTPS gateway.
 
-For the temporary `http://39.96.201.189` server acceptance environment, clone
-this repository beside `python-web-fastapi` and run the backend repository's
-`bash deploy/production.sh bootstrap` command. It generates this repository's
-untracked `.env.production.local` and attaches Nuxt to
-`fastapi-web-production-edge`. Routine releases use
-`bash deploy/production.sh update`, which creates a pre-update PostgreSQL
-backup before fast-forwarding both repositories. Browser API requests remain
-on the same-origin `/api` namespace. Persistent login refresh and Windows
-Agent WSS still require the later HTTPS domain acceptance.
+For production deployment behind `https://nuotop.xyz`, clone this repository
+beside `python-web-fastapi` on the server and run the backend repository's
+`bash deploy/production.sh bootstrap` command once (or
+`PRODUCTION_RESOURCE_PROFILE=small` on 2 GiB hosts). It generates this
+repository's untracked mode-`600` `.env.production.local` and attaches Nuxt to
+`fastapi-web-production-edge` without exposing host ports. Set the resource
+profile in the backend environment file for the entire stack. Run the command
+printed by `deploy/local-release-check.ps1 -StrictClean -WaitCi` to deploy the
+verified commits. If a switch fails before the new release is recorded, use
+`bash deploy/production.sh rollback current` after checking schema compatibility.
+For a regression after a successful deployment, use `bash deploy/production.sh rollback`.
+See `python-web-fastapi/docs/生产环境Docker一键部署与长期运维指南.md`.
 
 ## Delivery
 
-This skeleton targets SSR Node delivery through Nuxt/Nitro `node-server`. Static generation is not part of the default backend-admin delivery path.
+This application delivers through the Nuxt/Nitro `node-server` runtime (`node .output/server/index.mjs`), providing static assets and the same-origin `/api` reverse-proxy boundary while interactive portal, admin, and Codex workspace routes render client-side (`ssr: false` per route rule) so browser-held session recovery stays isolated per client. Static-only generation is not part of the delivery path.
 
 The frontend records its public origin and API base URL for deployment coordination. CORS allow-lists, TLS termination, forwarded client IP headers, and backend OpenAPI exposure are configured by the backend or gateway layer.
 

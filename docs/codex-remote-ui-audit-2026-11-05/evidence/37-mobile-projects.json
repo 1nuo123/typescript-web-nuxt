@@ -1,0 +1,74 @@
+{
+  "url": "https://nuotop.xyz/codex/projects",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "doc": {
+    "w": 390,
+    "h": 844
+  },
+  "text": "Codex 项目 | 应用骨架\nRemote\n项目\n项目\n主机\nDESKTOP-VBG4POT\ntest\n未识别分支 / 可用\n隔离工作树",
+  "headings": [
+    {
+      "text": "项目",
+      "x": 16,
+      "y": 88,
+      "w": 348,
+      "h": 31.984375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 3.5,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "DESKTOP-VBG4POT",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 33,
+      "y": 207.484375,
+      "w": 314,
+      "h": 40
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "test\n未识别分支 / 可用",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 33,
+      "y": 301.484375,
+      "w": 314,
+      "h": 41.96875
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "启用隔离工作树",
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 331,
+      "y": 368.453125,
+      "w": 16,
+      "h": 16
+    }
+  ],
+  "scrolls": []
+}

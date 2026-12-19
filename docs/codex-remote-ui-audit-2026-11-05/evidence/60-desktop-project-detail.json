@@ -1,0 +1,216 @@
+{
+  "url": "https://nuotop.xyz/codex/projects/18cbcc71-b93e-4ac2-a245-ff56321ed2e1?hostId=b29b5149-531d-4102-b3bb-101502dc66f1",
+  "viewport": {
+    "w": 1366,
+    "h": 768
+  },
+  "doc": {
+    "w": 1366,
+    "h": 768
+  },
+  "text": "Codex 项目详情 | 应用骨架\nCodex Remote\n选择主机\n选择主机\nDESKTOP-VBG4POT\n新建会话\n\n项目\n\ntest\n选择项目\n会话\n已归档\n\n当前项目还没有会话。\n\n搜索会话\n已归档\n设置\n所有项目\ntest\n查看会话\n本地键\ndefault\n默认分支\n未知\n状态\n可用",
+  "headings": [
+    {
+      "text": "test",
+      "x": 383,
+      "y": 108,
+      "w": 66,
+      "h": 33.59375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "审批通知",
+      "title": "审批通知",
+      "placeholder": null,
+      "x": 231,
+      "y": 16,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "选择主机\nDESKTOP-VBG4POT",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 12,
+      "y": 64,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "新建会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 12,
+      "y": 108,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "test",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 12,
+      "y": 182.5,
+      "w": 223,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "置顶项目",
+      "title": "置顶项目",
+      "placeholder": null,
+      "disabled": false,
+      "x": 235,
+      "y": 184.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "搜索会话",
+      "title": null,
+      "placeholder": "搜索会话",
+      "disabled": false,
+      "x": 12,
+      "y": 262.484375,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "搜索",
+      "title": "搜索",
+      "placeholder": null,
+      "disabled": false,
+      "x": 235,
+      "y": 266.484375,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 14,
+      "y": 308.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 139.5,
+      "y": 308.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "搜索会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 8,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 97,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "设置",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 186,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "收起导航",
+      "title": "收起导航",
+      "placeholder": null,
+      "disabled": false,
+      "x": 296,
+      "y": 18,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "所有项目",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 383,
+      "y": 79.015625,
+      "w": 66,
+      "h": 15.984375
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "查看会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1159,
+      "y": 76,
+      "w": 94,
+      "h": 32
+    }
+  ],
+  "scrolls": []
+}

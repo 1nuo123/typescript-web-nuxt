@@ -12,6 +12,27 @@ export interface CodexOperationView {
   updated_at: string
 }
 
+export const readCodexOperation = (
+  hostId: string,
+  accepted: CodexOperationAccepted,
+  client = createCodexApiClient(),
+): Promise<CodexOperationView> =>
+  client.get<CodexOperationView>(
+    `/codex/hosts/${encodeURIComponent(hostId)}/operations/${encodeURIComponent(accepted.operation_id)}`,
+  )
+
+export class CodexOperationError extends Error {
+  constructor(readonly operation: CodexOperationView) {
+    super(
+      `操作未完成：${operation.error_code || operation.status}（${operation.operation_id}）`,
+    )
+  }
+
+  get rejected(): boolean {
+    return ['failed', 'cancelled'].includes(this.operation.status)
+  }
+}
+
 /** 只核对既有账本，不因超时自动重投 mutation。 */
 export const waitForCodexOperation = async (
   hostId: string,
@@ -20,16 +41,18 @@ export const waitForCodexOperation = async (
   const client = createCodexApiClient()
   const deadline = Date.now() + 60_000
   while (true) {
-    const operation = await client.get<CodexOperationView>(
-      `/codex/hosts/${encodeURIComponent(hostId)}/operations/${encodeURIComponent(accepted.operation_id)}`,
-    )
+    const operation = await readCodexOperation(hostId, accepted, client)
     if (operation.status === 'completed') return operation
-    if (['failed', 'unknown', 'timed_out', 'cancelled'].includes(operation.status)) {
-      throw new Error(`操作未完成：${operation.error_code || operation.status}（${operation.operation_id}）`)
+    if (
+      ['failed', 'unknown', 'timed_out', 'cancelled'].includes(operation.status)
+    ) {
+      throw new CodexOperationError(operation)
     }
     if (Date.now() >= deadline) {
-      throw new Error(`仍在等待本机确认，可重新核对操作 ${operation.operation_id}；请勿重复提交。`)
+      throw new Error(
+        `仍在等待本机确认，可重新核对操作 ${operation.operation_id}；请勿重复提交。`,
+      )
     }
-    await new Promise(resolve => setTimeout(resolve, 750))
+    await new Promise((resolve) => setTimeout(resolve, 750))
   }
 }

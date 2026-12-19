@@ -7,14 +7,7 @@
 </template>
 
 <script setup lang="ts">
-/**
- * 首页光粒行星（WebGL，零依赖）：
- * - 约 4 万颗 GPU 粒子：噪声起伏的行星表面、内部星云、开普勒速度运行的分层星环、景深星尘；
- * - 行星缘光 + 左上方主光源高光，星环被行星正确遮挡；
- * - 光标控制视差并在屏幕空间形成磁场推开粒子；点击空白处激发沿球面与星环传播的冲击波；
- * - 暗色主题采用加色混合发光，亮色主题采用常规混合的深饱和色点；
- * - 尊重 prefers-reduced-motion、页面隐藏与外部暂停；WebGL 不可用时静默降级。
- */
+// 首页光粒行星。底层绘制大气与散射，点精灵绘制云带、环带碎冰和远近星尘。
 
 const props = withDefaults(
   defineProps<{
@@ -36,8 +29,6 @@ interface ThemeColors {
   ramp: [Rgb, Rgb, Rgb, Rgb]
   highlight: Rgb
   dust: Rgb
-  haloA: Rgb
-  haloB: Rgb
   haloStrength: number
   opacity: number
 }
@@ -47,70 +38,105 @@ const hex = (value: string): Rgb => {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]
 }
 
-// 色带：翠玉 → 紫晶 → 阳极氧化铜 → 香槟金
+// 背光侧偏冷，迎光侧衔接首页的铜色和暖白。
 const DARK_COLORS: ThemeColors = {
-  ramp: [hex('#2fc99a'), hex('#9b7cf6'), hex('#ee8959'), hex('#f5dcae')],
-  highlight: hex('#fff3e4'),
-  dust: hex('#e8e2d6'),
-  haloA: hex('#ee8959'),
-  haloB: hex('#8b6cf0'),
-  haloStrength: 0.2,
-  opacity: 0.85,
+  ramp: [hex('#54b9c6'), hex('#988ee1'), hex('#ed9568'), hex('#ffe1ac')],
+  highlight: hex('#fff6df'),
+  dust: hex('#ced6fb'),
+  haloStrength: 0.16,
+  opacity: 0.94,
 }
 
 const LIGHT_COLORS: ThemeColors = {
-  ramp: [hex('#0a7a60'), hex('#5b3bd0'), hex('#c4501f'), hex('#b07a22')],
-  highlight: hex('#ff7a3d'),
-  dust: hex('#4a4452'),
-  haloA: hex('#f0a37a'),
-  haloB: hex('#b7a2f5'),
-  haloStrength: 0.34,
-  opacity: 1.15,
+  ramp: [hex('#146679'), hex('#51428c'), hex('#b3512a'), hex('#cf853c')],
+  highlight: hex('#fff1d1'),
+  dust: hex('#544761'),
+  haloStrength: 0.13,
+  opacity: 1.06,
 }
 
-const NOISE_GLSL = `
-vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
-vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
-vec4 permute(vec4 x){return mod289(((x*34.0)+1.0)*x);}
-vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
-float snoise(vec3 v){
-  const vec2 C=vec2(1.0/6.0,1.0/3.0);
-  const vec4 D=vec4(0.0,0.5,1.0,2.0);
-  vec3 i=floor(v+dot(v,C.yyy));
-  vec3 x0=v-i+dot(i,C.xxx);
-  vec3 g=step(x0.yzx,x0.xyz);
-  vec3 l=1.0-g;
-  vec3 i1=min(g.xyz,l.zxy);
-  vec3 i2=max(g.xyz,l.zxy);
-  vec3 x1=x0-i1+C.xxx;
-  vec3 x2=x0-i2+C.yyy;
-  vec3 x3=x0-D.yyy;
-  i=mod289(i);
-  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
-  float n_=0.142857142857;
-  vec3 ns=n_*D.wyz-D.xzx;
-  vec4 j=p-49.0*floor(p*ns.z*ns.z);
-  vec4 x_=floor(j*ns.z);
-  vec4 y_=floor(j-7.0*x_);
-  vec4 x=x_*ns.x+ns.yyyy;
-  vec4 y=y_*ns.x+ns.yyyy;
-  vec4 h=1.0-abs(x)-abs(y);
-  vec4 b0=vec4(x.xy,y.xy);
-  vec4 b1=vec4(x.zw,y.zw);
-  vec4 s0=floor(b0)*2.0+1.0;
-  vec4 s1=floor(b1)*2.0+1.0;
-  vec4 sh=-step(h,vec4(0.0));
-  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;
-  vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
-  vec3 p0=vec3(a0.xy,h.x);
-  vec3 p1=vec3(a0.zw,h.y);
-  vec3 p2=vec3(a1.xy,h.z);
-  vec3 p3=vec3(a1.zw,h.w);
-  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
-  p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
-  vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);
-  m=m*m;
-  return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+const FOCAL = 7.5
+const LIMB = 1 - 1 / (FOCAL * FOCAL)
+const RING_INNER = 1.22
+const RING_OUTER = 2.31
+
+// 两次绘制共用相机、光源和环带光学厚度。视图空间中相机在 +Z，球半径为 1。
+const PLANET_GLSL = `
+uniform mat3 uView;
+uniform float uTime;
+uniform float uIntro;
+uniform float uDark;
+uniform vec3 uC0;
+uniform vec3 uC1;
+uniform vec3 uC2;
+uniform vec3 uC3;
+uniform vec3 uHighlight;
+
+const float FOCAL = ${FOCAL};
+const float LIMB = ${LIMB};
+const vec3 SUN = normalize(vec3(-0.82, 0.53, 0.29));
+
+vec3 rotY(vec3 p, float a) {
+  float c = cos(a), s = sin(a);
+  return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+}
+
+float band(float r, float lo, float hi, float feather) {
+  return smoothstep(lo - feather, lo + feather, r)
+       - smoothstep(hi - feather, hi + feather, r);
+}
+
+float rings(float r, float w) {
+  // 稀薄内环、主环、卡西尼环缝、外环与细窄的牧羊环。
+  return 0.22 * band(r, ${RING_INNER}, 1.485, w + 0.034)
+       + 0.61 * band(r, 1.49, 1.64, w)
+       + 0.98 * band(r, 1.65, 1.81, w)
+       + 0.68 * band(r, 1.885, 2.125, w)
+       + 0.52 * band(r, 2.153, 2.204, w)
+       + 0.75 * band(r, 2.286, ${RING_OUTER}, w);
+}
+
+// 沿视线或光线与赤道平面求交，分别得到遮挡和投影。
+float ringMask(vec3 p, vec3 dir, float softness) {
+  float t = -dot(p, uView[1]) / max(0.001, dot(dir, uView[1]));
+  if (t <= 0.0) return 0.0;
+  return rings(length(p + t * dir), softness);
+}
+
+float sunlightAtRing(vec3 p) {
+  vec3 closest = p + SUN * max(0.0, -dot(p, SUN));
+  return smoothstep(0.84, 1.12, dot(closest, closest));
+}
+
+float spinAt(float y) {
+  return uTime * (0.053 + 0.012 * (1.0 - y * y) + 0.004 * sin(11.0 * y));
+}
+
+// 在随行星自转的坐标中计算云带和光粒的共同纹理。
+vec3 clouds(vec3 p) {
+  // 气流绕过椭圆形涡旋，扰动在远离涡心时自然消退。
+  vec2 offset = vec2(p.x + 0.26, (p.y - 0.08) * 2.1);
+  float vortex = exp(-dot(offset, offset) * 11.0) * smoothstep(0.0, 0.5, p.z);
+  float twist = 4.6 * vortex;
+  float wind = 0.052 * sin(p.x * 5.0 + p.z * 3.0 + p.y * 8.0 + uTime * 0.08);
+  wind += 0.014 * sin(p.z * 11.0 - p.x * 9.0 + wind * 34.0 - uTime * 0.13);
+  wind += (offset.x * sin(twist) + offset.y * (cos(twist) - 1.0)) / 2.1;
+  float lat = p.y + wind * (1.0 - p.y * p.y);
+  float lanes = sin(lat * 18.0 + 1.3 * sin(lat * 9.0)) * 0.5 + 0.5;
+  float silk = sin(lat * 76.0 + 3.2 * lanes + wind * 24.0) * 0.5 + 0.5;
+  return vec3(lat, lanes, silk);
+}
+
+vec3 mineral(vec3 gas) {
+  vec3 cool = mix(uC0, uC1, smoothstep(-0.84, -0.06, gas.x + 0.12 * gas.y));
+  vec3 warm = mix(uC2, uC3, 0.54 * gas.y + 0.38 * gas.z);
+  return mix(cool, warm, smoothstep(-0.28, 0.48, gas.x + 0.28 * (gas.y - 0.5)));
+}
+
+vec3 ringColor(float r) {
+  float ice = 0.29 * sin(15.0 * r) + 0.13 * sin(52.0 * r);
+  return mix(mix(uC1, uC0, 0.28), mix(uC2, uC3, 0.62),
+             smoothstep(1.26, 1.68, r) * (0.76 + ice * 0.56));
 }
 `
 
@@ -118,223 +144,216 @@ const POINT_VERTEX = `
 precision highp float;
 attribute vec4 aData;
 attribute vec3 aRand;
-
 uniform vec2 uResolution;
 uniform vec2 uCenter;
 uniform float uScale;
-uniform mat3 uView;
-uniform float uSpin;
-uniform float uTime;
-uniform float uIntro;
 uniform float uPixelRatio;
 uniform vec3 uMouse;
 uniform vec4 uShock;
-uniform vec3 uC0;
-uniform vec3 uC1;
-uniform vec3 uC2;
-uniform vec3 uC3;
-uniform vec3 uHighlight;
 uniform vec3 uDust;
 uniform float uOpacity;
+varying mediump vec4 vTint;
 
-varying vec3 vColor;
-varying float vAlpha;
+${PLANET_GLSL}
 
-${NOISE_GLSL}
-
-vec3 rotY(vec3 p, float a){
-  float c = cos(a);
-  float s = sin(a);
-  return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+float pulse(float distance, float age, float width) {
+  float d = (distance - age) / width;
+  return exp(-d * d) * (1.0 - smoothstep(0.0, 2.5, age));
 }
 
-vec3 ramp(float t){
-  t = clamp(t, 0.0, 1.0) * 3.0;
-  if (t < 1.0) return mix(uC0, uC1, t);
-  if (t < 2.0) return mix(uC1, uC2, t - 1.0);
-  return mix(uC2, uC3, t - 2.0);
-}
-
-float hash(float n){ return fract(sin(n) * 43758.5453123); }
-
-void main(){
+void main() {
   float kind = aData.w;
   float seed = aRand.x;
-  float t = uTime;
   float size = aRand.z;
-  float alpha = 1.0;
+  float phase = seed * 6.2831853;
+  float settle = smoothstep(0.0, 1.0, uIntro * 1.35 - seed * 0.35);
+  float drift = 1.0 - settle;
   float glow = 0.0;
+  float alpha;
   vec3 col;
-  vec3 p;
+  vec3 v;
 
-  float life = 2.8;
-  float prog = clamp(uShock.w / life, 0.0, 1.0);
-  float shockOn = step(uShock.w, life) * (1.0 - prog) * (1.0 - prog);
+  if (kind < 1.5) {
+    // 高层微尘和云带共用纬向风，保留很薄的散射层。
+    vec3 local = rotY(aData.xyz, -drift * (0.38 + seed));
+    vec3 dir = rotY(local, spinAt(local.y));
+    vec3 n = uView * dir;
+    vec3 gas = clouds(local);
+    float crest = gas.y * 0.58 + gas.z * 0.42;
+    if (uShock.w < 2.5) {
+      float arc = acos(clamp(dot(dir, uShock.xyz), -1.0, 1.0));
+      glow = pulse(arc * 0.62, uShock.w, 0.09);
+    }
+    float height = 0.008 * (crest - 0.5) + kind * (0.009 + 0.038 * seed * seed);
+    v = n * (1.0 + height + glow * 0.063 + drift * (0.32 + 0.86 * seed));
 
-  if (kind < 0.5) {
-    // 行星表面
-    vec3 dir = aData.xyz;
-    float n = snoise(dir * 1.25 + vec3(0.0, t * 0.11, t * 0.05));
-    float n2 = snoise(dir * 3.4 - vec3(t * 0.07));
-    vec3 sp = rotY(dir, uSpin);
-    float ang = acos(clamp(dot(sp, uShock.xyz), -1.0, 1.0));
-    float diff = ang - prog * 3.6;
-    float wave = exp(-diff * diff / 0.045) * shockOn;
-    glow = wave;
-    p = sp * (1.0 + n * 0.075 + n2 * 0.028 + wave * 0.2);
-    col = ramp(dir.y * 0.5 + 0.5 + n * 0.16);
-    col = mix(col, uC3, smoothstep(0.45, 0.95, n2) * 0.55);
-    alpha = 0.62;
-  } else if (kind < 1.5) {
-    // 内部星云
-    vec3 q = rotY(aData.xyz, uSpin * 0.7 + t * 0.05 * (0.4 + seed));
-    q += 0.04 * vec3(sin(t * 0.5 + seed * 20.0), cos(t * 0.4 + seed * 13.0), sin(t * 0.45 + seed * 7.0));
-    p = q;
-    col = ramp(aRand.y);
-    alpha = 0.22;
+    vec3 eye = normalize(vec3(0.0, 0.0, FOCAL) - v);
+    float facing = dot(n, eye);
+    float rim = 1.0 - smoothstep(0.0, 0.48, abs(facing));
+    float lit = smoothstep(-0.18, 0.92, dot(n, SUN));
+    float shade = 1.0 - 0.78 * ringMask(n, SUN, 0.048);
+    float visible = 1.0 - 0.82 * ringMask(n, eye, 0.022);
+    float shine = pow(max(0.0, dot(n, normalize(SUN + eye))), 16.0) * shade;
+
+    col = mix(uC1, mineral(gas), 0.58 + lit * 0.42);
+    col = mix(col, uHighlight, (0.42 * shine + rim * lit * 0.52) * (0.4 + 0.6 * uDark));
+    float silver = (1.0 - uDark) * (1.0 - smoothstep(0.0, 0.48, lit)) * seed;
+    col = mix(col, vec3(0.88, 0.93, 1.0), silver);
+    alpha = (0.21 + 0.54 * lit * shade + 0.27 * rim + 0.33 * shine) * (0.49 + 0.73 * crest);
+    alpha *= visible * smoothstep(-0.13, 0.07, facing) * (1.0 - kind * 0.43) * (1.0 + silver);
+    size *= 0.93 + crest * 0.26 + shine * 0.28;
   } else if (kind < 2.5) {
-    // 星环（开普勒速度：内圈更快）
-    float rr = aData.x;
-    float a = aData.y + t * 0.15 * pow(1.4 / rr, 1.5);
-    float front = 1.3 + prog * 1.25;
-    float wave = exp(-pow(rr - front, 2.0) / 0.01) * shockOn;
-    glow = wave;
-    p = vec3(cos(a) * rr, aData.z + wave * 0.09, sin(a) * rr);
-    col = ramp(aRand.y);
-    alpha = 0.5;
+    // 同一轨道上的碎冰以开普勒角速度公转，脉冲从内缘依次传到外缘。
+    float r = aData.x;
+    float angle = aData.y - (uTime * 0.126 - drift * 0.85) * pow(1.5 / r, 1.5);
+    float density = rings(r, 0.009);
+    glow = pulse(0.54 + (r - ${RING_INNER}) * 1.16, uShock.w, 0.105);
+    float radius = r + drift * (0.42 + seed * 0.65) + 0.028 * glow;
+    float y = aData.z + sin(phase + uTime * 0.22) * 0.004 + drift * (seed - 0.5) * 0.84;
+    v = uView * vec3(cos(angle) * radius, y + glow * 0.048, sin(angle) * radius);
+    float sun = sunlightAtRing(v);
+    float glint = pow(max(0.0, cos(angle * 3.0 + phase + uTime * 0.73)), 36.0) * seed * seed * sun;
+    float grooves = 0.85 + 0.1 * sin(r * 144.0) + 0.05 * sin(r * 271.0);
+    col = mix(ringColor(r), uC3, aRand.y * 0.48);
+    col = mix(col, uHighlight, (0.15 + 0.8 * glint) * (0.32 + 0.68 * uDark));
+    col = mix(uC1 * 0.56, col, max(sun, uDark));
+    alpha = (0.06 + 0.94 * density) * grooves * mix(0.78, 1.0, sun);
+    alpha *= mix(1.15, 0.24 + 0.76 * sun, uDark);
+    alpha *= (0.35 + 0.37 * smoothstep(-1.6, 1.64, v.z) + glint * 0.55);
+    size *= 1.0 + glint * 0.96;
   } else {
-    // 星尘
-    vec3 d = aData.xyz;
-    d.y += sin(t * 0.12 + seed * 30.0) * 0.12;
-    d.x += cos(t * 0.09 + seed * 20.0) * 0.12;
-    p = d;
-    col = hash(seed * 91.7) > 0.86 ? uC2 : uDust;
-    alpha = 0.32 * (0.55 + 0.45 * sin(t * 1.1 + seed * 40.0));
+    // 远处的星尘只做微弱视差，近处离焦，避免与主体争亮度。
+    v = mix(aData.xyz, uView * aData.xyz, 0.28);
+    v.xy += 0.09 * vec2(cos(uTime * 0.073 + phase), sin(uTime * 0.10 + phase));
+    float blur = smoothstep(-0.8, 2.7, v.z);
+    size *= 1.0 + 1.9 * blur;
+    col = mix(uDust, uC3, seed * seed);
+    alpha = (0.24 + 0.11 * sin(uTime * (0.45 + seed * 0.4) + phase)) / (1.0 + blur * 4.0);
   }
 
-  // 入场：粒子由远处汇聚成形
-  float k = clamp(uIntro * 1.6 - seed * 0.6, 0.0, 1.0);
-  k = 1.0 - pow(1.0 - k, 3.0);
+  float persp = FOCAL / (FOCAL - v.z);
+  vec2 projected = v.xy * persp;
+  vec2 screen = uCenter + vec2(projected.x, -projected.y) * uScale;
+
+  // 用连续的径向位移和切向偏转扰动星尘，光标中心不留空洞。
+  vec2 delta = (screen - uMouse.xy) / uScale;
+  float field = uMouse.z * (1.0 - smoothstep(0.0, 0.68, length(delta)));
   if (kind < 2.5) {
-    vec3 scatter = normalize(vec3(hash(seed * 12.9) - 0.5, hash(seed * 78.2) - 0.5, hash(seed * 37.7) - 0.5) + 0.0001) * (3.5 + seed * 3.0);
-    p = mix(scatter, p, k);
-  }
-  alpha *= k;
-
-  vec3 v = uView * p;
-  float focal = 4.2;
-  float persp = focal / max(0.4, focal - v.z);
-  vec2 screen = uCenter + vec2(v.x, -v.y) * persp * uScale;
-
-  // 光标磁场
-  vec2 dm = screen - uMouse.xy;
-  float dist = length(dm);
-  float radius = uScale * 0.85;
-  float infl = uMouse.z * (1.0 - smoothstep(0.0, radius, dist));
-  if (kind < 2.5 && dist > 0.001) {
-    screen += dm / dist * infl * infl * uScale * 0.2;
+    screen += (0.36 * delta + 0.24 * vec2(-delta.y, delta.x)) * field * uScale;
+    alpha *= 1.0 + 0.68 * field + 1.55 * glow;
+    col = mix(col, uHighlight, 0.27 * field + 0.66 * glow);
+    size *= 1.0 + 0.27 * field + 0.56 * glow;
   }
 
-  if (kind < 0.5) {
-    vec3 nv = normalize(v);
-    float frontFace = smoothstep(-0.08, 0.08, nv.z);
-    float rim = 1.0 - abs(nv.z);
-    float light = max(dot(nv, normalize(vec3(-0.55, 0.62, 0.56))), 0.0);
-    float spec = pow(light, 7.0);
-    alpha *= mix(0.18, 1.0, frontFace) * (0.3 + 0.7 * pow(rim, 1.6)) + 0.1 * frontFace;
-    alpha += spec * 0.45 * frontFace;
-    col = mix(col, uHighlight, spec * 0.55 * frontFace);
-    size *= 0.85 + 0.35 * frontFace;
-  } else if (kind < 1.5) {
-    alpha *= 0.6 + 0.4 * clamp(v.z + 0.5, 0.0, 1.0);
-  } else if (kind < 2.5) {
-    // 行星遮挡后方星环
-    float behind = step(v.z, 0.0);
-    float disk = length(v.xy);
-    alpha *= 1.0 - behind * (1.0 - smoothstep(0.96, 1.1, disk));
-    alpha *= 0.5 + 0.5 * clamp(v.z * 0.3 + 0.65, 0.0, 1.0);
-  } else {
-    float near = max(0.0, v.z - 0.3);
-    size *= 1.0 + near * 1.6;
-    alpha *= 1.0 / (1.0 + near * 1.4);
+  if (kind > 1.5 && v.z < 1.0 / FOCAL) {
+    vec2 uv = (screen - uCenter) / uScale;
+    alpha *= smoothstep(0.975, 1.025, dot(uv, uv) * LIMB);
   }
-
-  alpha += glow * 0.7;
-  col = mix(col, uHighlight, glow * 0.6 + infl * 0.25);
-  alpha *= 1.0 + infl * 0.6;
-
-  vec2 clip = vec2(screen.x / uResolution.x * 2.0 - 1.0, 1.0 - screen.y / uResolution.y * 2.0);
-  gl_Position = vec4(clip, 0.0, 1.0);
-  gl_PointSize = max(1.0, size * persp * uPixelRatio * (1.0 + glow * 0.9 + infl * 0.5));
-  vColor = col;
-  vAlpha = clamp(alpha * uOpacity, 0.0, 1.0);
+  vec2 clip = screen / uResolution * 2.0 - 1.0;
+  gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+  float diameter = size * persp * uPixelRatio * clamp(uScale / 158.0, 0.62, 1.15);
+  gl_PointSize = max(2.4, diameter * 1.52);
+  float coverage = min(1.0, diameter * 1.52 / gl_PointSize);
+  vTint = vec4(col, min(1.0, alpha * uOpacity * settle * coverage * coverage));
 }
 `
 
 const POINT_FRAGMENT = `
 precision mediump float;
-varying vec3 vColor;
-varying float vAlpha;
-uniform float uDark;
-void main(){
-  vec2 c = gl_PointCoord - 0.5;
-  float d = dot(c, c) * 4.0;
-  if (d > 1.0) discard;
-  float a = uDark > 0.5 ? exp(-d * 3.4) : 1.0 - smoothstep(0.45, 1.0, d);
-  gl_FragColor = vec4(vColor, vAlpha * a);
+varying mediump vec4 vTint;
+void main() {
+  vec2 coord = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(coord, coord);
+  float light = 0.78 * exp(-8.2 * r2) + 0.22 * exp(-3.3 * r2);
+  gl_FragColor = vec4(vTint.rgb, light * vTint.a);
 }
 `
 
 const HALO_VERTEX = `
 attribute vec2 aPos;
-void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }
-`
-
-const HALO_FRAGMENT = `
-precision mediump float;
 uniform vec2 uResolution;
 uniform vec2 uCenter;
 uniform float uScale;
-uniform float uPixelRatio;
-uniform vec3 uHaloA;
-uniform vec3 uHaloB;
-uniform float uStrength;
-uniform float uIntro;
-void main(){
-  vec2 frag = vec2(gl_FragCoord.x, uResolution.y * uPixelRatio - gl_FragCoord.y) / uPixelRatio;
-  vec2 d = (frag - uCenter) / uScale;
-  float g1 = exp(-dot(d + vec2(0.35, 0.3), d + vec2(0.35, 0.3)) * 0.28);
-  vec2 e = d - vec2(0.85, 0.75);
-  float g2 = exp(-dot(e, e) * 0.32) * 0.85;
-  float total = g1 + g2;
-  vec3 col = (uHaloA * g1 + uHaloB * g2) / max(total, 0.0001);
-  float a = clamp(total, 0.0, 1.0) * uStrength * uIntro;
-  gl_FragColor = vec4(col * a, a);
+varying mediump vec2 vPlane;
+void main() {
+  vPlane = aPos * 3.2;
+  vec2 center = vec2(uCenter.x, uResolution.y - uCenter.y);
+  vec2 clip = (center + vPlane * uScale) * 2.0 / uResolution - 1.0;
+  gl_Position = vec4(clip, 0.0, 1.0);
 }
 `
 
-const easeOut = (t: number) => 1 - Math.pow(1 - t, 3)
+const HALO_FRAGMENT = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying mediump vec2 vPlane;
+uniform float uStrength;
+${PLANET_GLSL}
 
-const gauss = (x: number, mu: number, sigma: number) =>
-  Math.exp(-((x - mu) * (x - mu)) / (2 * sigma * sigma))
+void main() {
+  vec2 uv = vPlane;
+  float q = dot(uv, uv);
+  float d = sqrt(q * LIMB);
+  float edge = d - 1.0;
+  float light = smoothstep(-0.45, 0.96, dot(uv, SUN.xy));
+  vec3 sky = mix(uC1, uC2, light);
+  float haze = exp(-q * 0.49) * uStrength;
+  float scatter = exp(-abs(edge) * 8.2) * (0.054 + 0.18 * light);
+  float rim = exp(-abs(edge) * 58.0) * (0.13 + 0.55 * light);
+  vec3 air = mix(sky, uHighlight, (0.28 + 0.62 * light) * uDark);
+  vec4 layer = vec4(sky * (haze + scatter), haze + scatter);
 
-const ringDensity = (r: number) => {
-  let d =
-    0.22 +
-    0.85 * gauss(r, 1.6, 0.09) +
-    1.0 * gauss(r, 1.98, 0.1) +
-    0.55 * gauss(r, 2.2, 0.035)
-  d *= 1 - 0.96 * gauss(r, 1.8, 0.022)
-  d *= 1 - 0.8 * gauss(r, 2.12, 0.011)
-  return d
+  if (d < 1.0) {
+    // 视线和单位球的近交点，曲面上的明暗、云带与点精灵共用同一法线。
+    float z = (q / FOCAL + sqrt(max(0.0, 1.0 - q * LIMB))) / (1.0 + q / (FOCAL * FOCAL));
+    vec3 n = vec3(uv * (1.0 - z / FOCAL), z);
+    vec3 local = n * uView;
+    vec3 gas = clouds(rotY(local, -spinAt(local.y)));
+    float sun = smoothstep(-0.23, 0.94, dot(n, SUN));
+    float shadow = ringMask(n, SUN, 0.052);
+    float bands = 0.47 + 0.37 * gas.y + 0.16 * gas.z;
+    float diffuse = sun * (1.0 - 0.8 * shadow);
+    vec3 pigment = mineral(gas);
+    vec3 night = mix(uC1, uC0, 0.36);
+    vec3 body = mix(night, pigment, 0.24 + 0.76 * diffuse);
+    vec3 dark = body * (0.075 + 0.32 * diffuse * bands + 0.048 * bands) + vec3(0.018, 0.016, 0.048);
+    vec3 paper = mix(body, uHighlight, (0.06 + 0.66 * diffuse) * (0.69 + 0.31 * bands));
+    vec3 color = mix(paper, dark, uDark);
+    float opacity = mix(0.61 + 0.18 * bands - 0.22 * diffuse, 0.94, uDark);
+    opacity *= smoothstep(0.0, 0.038, -edge);
+    layer = mix(layer, vec4(color, 1.0), opacity);
+  }
+  layer = mix(layer, vec4(air, 1.0), rim);
+
+  // 粒子之间透出一层极细的冰尘。远端环带在行星轮廓处消失。
+  float h = dot(uv, uView[1].xy);
+  float planeZ = -h / max(0.001, uView[1].z - h / FOCAL);
+  if (abs(planeZ) < ${RING_OUTER} && (planeZ > 0.0 || d > 1.0)) {
+    vec3 p = vec3(uv * (1.0 - planeZ / FOCAL), planeZ);
+    float r = length(p);
+    float stripes = 0.84 + 0.12 * cos(116.0 * r) + 0.04 * sin(231.0 * r);
+    float thickness = rings(r, 0.013) * stripes;
+    float sun = sunlightAtRing(p);
+    float front = smoothstep(0.52, 1.5, planeZ) * (1.0 - uDark);
+    vec3 ice = mix(ringColor(r), uHighlight, 0.32 * uDark + 0.48 * front);
+    ice = mix(uC1 * 0.55, ice, max(sun, uDark));
+    float a = thickness * (mix(0.53, 0.08 + 0.31 * sun, uDark) + 0.26 * front);
+    a *= smoothstep(0.2, 0.92, uIntro);
+    layer = mix(layer, vec4(ice, 1.0), a);
+  }
+  gl_FragColor = layer * smoothstep(0.04, 0.94, uIntro);
 }
+`
 
 const buildParticles = (scale: number) => {
   const surface = Math.round(14000 * scale)
-  const inner = Math.round(3200 * scale)
+  const atmosphere = Math.round(3200 * scale)
   const ring = Math.round(22000 * scale)
   const dust = Math.round(900 * scale)
-  const total = surface + inner + ring + dust
+  const total = surface + atmosphere + ring + dust
   const data = new Float32Array(total * 7)
   let o = 0
   const push = (
@@ -355,70 +374,45 @@ const buildParticles = (scale: number) => {
     data[o++] = size
   }
 
-  for (let i = 0; i < inner; i += 1) {
-    const u = Math.random() * 2 - 1
-    const phi = Math.random() * Math.PI * 2
-    const s = Math.sqrt(1 - u * u)
-    const r = 0.15 + 0.72 * Math.cbrt(Math.random())
-    push(
-      Math.cos(phi) * s * r,
-      u * r,
-      Math.sin(phi) * s * r,
-      1,
-      Math.random(),
-      Math.random(),
-      1 + Math.random() * 1.4,
-    )
-  }
-
   const golden = Math.PI * (3 - Math.sqrt(5))
-  for (let i = 0; i < surface; i += 1) {
-    const y = 1 - ((i + 0.5) / surface) * 2
-    const rad = Math.sqrt(1 - y * y)
-    const theta = golden * i
-    let x = Math.cos(theta) * rad + (Math.random() - 0.5) * 0.02
-    let yy = y + (Math.random() - 0.5) * 0.02
-    let z = Math.sin(theta) * rad + (Math.random() - 0.5) * 0.02
-    const len = Math.hypot(x, yy, z)
-    x /= len
-    yy /= len
-    z /= len
-    const bright = Math.random() < 0.05
+  for (let i = 0; i < surface + atmosphere; i += 1) {
+    const high = i >= surface
+    const polar = high
+      ? Math.acos(Math.random() * 2 - 1)
+      : Math.acos(1 - ((i + 0.5) / surface) * 2) + (Math.random() - 0.5) * 0.027
+    const rad = Math.sin(polar)
+    const angle = i * golden + (Math.random() - 0.5) * 0.038
     push(
-      x,
-      yy,
-      z,
-      0,
+      Math.cos(angle) * rad,
+      Math.cos(polar),
+      Math.sin(angle) * rad,
+      high ? 1 : 0,
       Math.random(),
       0,
-      bright ? 2.6 : 1.1 + Math.random() * 0.9,
+      Math.random() < 0.034 ? 2.75 : 1.08 + Math.random() * 0.96,
     )
   }
 
-  let placed = 0
-  while (placed < ring) {
-    const r = 1.38 + Math.random() * 0.92
-    if (Math.random() * 1.25 > ringDensity(r)) continue
-    const roll = Math.random()
-    const colorT =
-      roll < 0.14 ? 0.3 + Math.random() * 0.12 : 0.62 + Math.random() * 0.38
+  for (let i = 0; i < ring; i += 1) {
+    // 半径分层采样，窄环同样能分到粒子。明暗间隙由共享的 rings 决定。
+    const radius =
+      RING_INNER + ((i + Math.random()) / ring) * (RING_OUTER - RING_INNER)
     push(
-      r,
+      radius,
       Math.random() * Math.PI * 2,
-      (Math.random() - 0.5) * 0.028,
+      (Math.random() + Math.random() - 1) * 0.014,
       2,
       Math.random(),
-      colorT,
-      0.8 + Math.random() * 1.1,
+      Math.random(),
+      0.88 + Math.random() * 1.08,
     )
-    placed += 1
   }
 
   for (let i = 0; i < dust; i += 1) {
     push(
       (Math.random() - 0.5) * 18,
       (Math.random() - 0.5) * 10,
-      -4 + Math.random() * 5.6,
+      -5 + Math.random() * 7.7,
       3,
       Math.random(),
       0,
@@ -502,14 +496,23 @@ const createProgram = (
 ) => {
   const vs = compileShader(gl, gl.VERTEX_SHADER, vertex)
   const fs = compileShader(gl, gl.FRAGMENT_SHADER, fragment)
-  if (!vs || !fs) return null
+  if (!vs || !fs) {
+    if (vs) gl.deleteShader(vs)
+    if (fs) gl.deleteShader(fs)
+    return null
+  }
   const program = gl.createProgram()
+  if (program) {
+    gl.attachShader(program, vs)
+    gl.attachShader(program, fs)
+  }
+  gl.deleteShader(vs)
+  gl.deleteShader(fs)
   if (!program) return null
-  gl.attachShader(program, vs)
-  gl.attachShader(program, fs)
   gl.linkProgram(program)
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     console.warn('[PortalParticleField]', gl.getProgramInfoLog(program))
+    gl.deleteProgram(program)
     return null
   }
   return program
@@ -528,7 +531,11 @@ onMounted(() => {
 
   const pointProgram = createProgram(gl, POINT_VERTEX, POINT_FRAGMENT)
   const haloProgram = createProgram(gl, HALO_VERTEX, HALO_FRAGMENT)
-  if (!pointProgram || !haloProgram) return
+  if (!pointProgram || !haloProgram) {
+    if (pointProgram) gl.deleteProgram(pointProgram)
+    if (haloProgram) gl.deleteProgram(haloProgram)
+    return
+  }
 
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
   let reducedMotion = motionQuery.matches
@@ -545,7 +552,7 @@ onMounted(() => {
   gl.bindBuffer(gl.ARRAY_BUFFER, haloBuffer)
   gl.bufferData(
     gl.ARRAY_BUFFER,
-    new Float32Array([-1, -1, 3, -1, -1, 3]),
+    new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
     gl.STATIC_DRAW,
   )
 
@@ -568,7 +575,7 @@ onMounted(() => {
 
   const state = {
     time: 0,
-    spin: 0,
+    intro: reducedMotion || props.paused ? 1 : 0,
     tilt: BASE_TILT,
     yaw: 0,
     targetTilt: BASE_TILT,
@@ -584,7 +591,6 @@ onMounted(() => {
     mouseTarget: 0,
     shockAge: 99,
     shock: [0, 0, 1] as [number, number, number],
-    introStart: performance.now(),
   }
 
   const measureAnchor = () => {
@@ -593,12 +599,16 @@ onMounted(() => {
       const rect = anchor.getBoundingClientRect()
       state.cx = rect.left + rect.width / 2
       state.cy = rect.top + rect.height / 2
-      const base = Math.min(
-        rect.width * 0.31,
-        rect.height * 0.36,
-        height * 0.28,
+      // 以最外环为界，预留一点透视和视差空间。
+      const halfWidth = Math.min(
+        rect.width * 0.57,
+        width * 0.47,
+        width - state.cx - 12,
       )
-      state.scale = Math.max(92, Math.min(255, base))
+      state.scale = Math.max(
+        1,
+        Math.min(halfWidth / RING_OUTER, rect.height * 0.37, height * 0.27),
+      )
     } else {
       state.cx = width * 0.68
       state.cy = height * 0.5
@@ -617,43 +627,46 @@ onMounted(() => {
     render()
   }
 
+  const setScene = (
+    program: WebGLProgram,
+    colors: ThemeColors,
+    view: Float32Array,
+  ) => {
+    gl.useProgram(program)
+    gl.uniform2f(loc(program, 'uResolution'), width, height)
+    gl.uniform2f(loc(program, 'uCenter'), state.cx, state.cy)
+    gl.uniform1f(loc(program, 'uScale'), state.scale)
+    gl.uniformMatrix3fv(loc(program, 'uView'), false, view)
+    gl.uniform1f(loc(program, 'uTime'), state.time)
+    gl.uniform1f(loc(program, 'uIntro'), state.intro)
+    gl.uniform1f(loc(program, 'uDark'), colors === DARK_COLORS ? 1 : 0)
+    gl.uniform3fv(loc(program, 'uC0'), colors.ramp[0])
+    gl.uniform3fv(loc(program, 'uC1'), colors.ramp[1])
+    gl.uniform3fv(loc(program, 'uC2'), colors.ramp[2])
+    gl.uniform3fv(loc(program, 'uC3'), colors.ramp[3])
+    gl.uniform3fv(loc(program, 'uHighlight'), colors.highlight)
+  }
+
   const render = () => {
     const isDark = resolvedTheme.value === 'dark'
     const colors = isDark ? DARK_COLORS : LIGHT_COLORS
-    const intro = reducedMotion
-      ? 1
-      : Math.min(1, (performance.now() - state.introStart) / 2600)
+    const view = buildView(state.tilt, state.yaw, BASE_ROLL)
 
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
-    gl.enable(gl.BLEND)
-
-    // 光晕
-    gl.useProgram(haloProgram)
-    gl.blendFuncSeparate(
-      gl.ONE,
-      gl.ONE_MINUS_SRC_ALPHA,
-      gl.ONE,
-      gl.ONE_MINUS_SRC_ALPHA,
-    )
+    gl.disable(gl.BLEND)
+    setScene(haloProgram, colors, view)
     gl.bindBuffer(gl.ARRAY_BUFFER, haloBuffer)
     gl.enableVertexAttribArray(haloAttrPos)
     gl.vertexAttribPointer(haloAttrPos, 2, gl.FLOAT, false, 0, 0)
-    gl.uniform2f(loc(haloProgram, 'uResolution'), width, height)
-    gl.uniform2f(loc(haloProgram, 'uCenter'), state.cx, state.cy)
-    gl.uniform1f(loc(haloProgram, 'uScale'), state.scale)
-    gl.uniform1f(loc(haloProgram, 'uPixelRatio'), dpr)
-    gl.uniform3fv(loc(haloProgram, 'uHaloA'), colors.haloA)
-    gl.uniform3fv(loc(haloProgram, 'uHaloB'), colors.haloB)
     gl.uniform1f(loc(haloProgram, 'uStrength'), colors.haloStrength)
-    gl.uniform1f(loc(haloProgram, 'uIntro'), easeOut(intro))
-    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
     gl.disableVertexAttribArray(haloAttrPos)
 
-    // 粒子
-    gl.useProgram(pointProgram)
+    gl.enable(gl.BLEND)
+    setScene(pointProgram, colors, view)
     if (isDark) {
-      // 加色发光：alpha 保持为 0，使颜色直接叠加到背景
+      // 深色模式仅叠加粒子的光，保留大气层的透明度。
       gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE)
     } else {
       gl.blendFuncSeparate(
@@ -669,17 +682,6 @@ onMounted(() => {
     gl.vertexAttribPointer(pointAttrData, 4, gl.FLOAT, false, 28, 0)
     gl.vertexAttribPointer(pointAttrRand, 3, gl.FLOAT, false, 28, 16)
 
-    gl.uniform2f(loc(pointProgram, 'uResolution'), width, height)
-    gl.uniform2f(loc(pointProgram, 'uCenter'), state.cx, state.cy)
-    gl.uniform1f(loc(pointProgram, 'uScale'), state.scale)
-    gl.uniformMatrix3fv(
-      loc(pointProgram, 'uView'),
-      false,
-      buildView(state.tilt, state.yaw, BASE_ROLL),
-    )
-    gl.uniform1f(loc(pointProgram, 'uSpin'), state.spin)
-    gl.uniform1f(loc(pointProgram, 'uTime'), state.time)
-    gl.uniform1f(loc(pointProgram, 'uIntro'), intro)
     gl.uniform1f(loc(pointProgram, 'uPixelRatio'), dpr)
     gl.uniform3f(
       loc(pointProgram, 'uMouse'),
@@ -694,14 +696,8 @@ onMounted(() => {
       state.shock[2],
       state.shockAge,
     )
-    gl.uniform3fv(loc(pointProgram, 'uC0'), colors.ramp[0])
-    gl.uniform3fv(loc(pointProgram, 'uC1'), colors.ramp[1])
-    gl.uniform3fv(loc(pointProgram, 'uC2'), colors.ramp[2])
-    gl.uniform3fv(loc(pointProgram, 'uC3'), colors.ramp[3])
-    gl.uniform3fv(loc(pointProgram, 'uHighlight'), colors.highlight)
     gl.uniform3fv(loc(pointProgram, 'uDust'), colors.dust)
     gl.uniform1f(loc(pointProgram, 'uOpacity'), colors.opacity)
-    gl.uniform1f(loc(pointProgram, 'uDark'), isDark ? 1 : 0)
     gl.drawArrays(gl.POINTS, 0, total)
     gl.disableVertexAttribArray(pointAttrData)
     gl.disableVertexAttribArray(pointAttrRand)
@@ -711,9 +707,9 @@ onMounted(() => {
   let lastTime = 0
 
   const step = (dt: number) => {
-    const ease = (rate: number) => Math.min(1, dt * rate)
+    const ease = (rate: number) => 1 - Math.exp(-dt * rate)
     state.time += dt
-    state.spin += dt * 0.1
+    state.intro = Math.min(1, state.intro + dt / 1.85)
     state.shockAge += dt
     state.tilt += (state.targetTilt - state.tilt) * ease(2.4)
     state.yaw += (state.targetYaw - state.yaw) * ease(2.4)
@@ -729,12 +725,31 @@ onMounted(() => {
   const loop = (now: number) => {
     const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016
     lastTime = now
-    if (!documentHidden && !props.paused && !reducedMotion) {
-      step(dt)
-      measureAnchor()
-      render()
-    }
+    step(dt)
+    measureAnchor()
+    render()
     frameId = window.requestAnimationFrame(loop)
+  }
+
+  const syncMotion = () => {
+    window.cancelAnimationFrame(frameId)
+    frameId = 0
+    lastTime = 0
+    if (
+      !documentHidden &&
+      !props.paused &&
+      !reducedMotion &&
+      !gl.isContextLost()
+    ) {
+      frameId = window.requestAnimationFrame(loop)
+    }
+  }
+
+  // 静止时只随页面滚动重新定位，避免固定画布盖住移动端下方的内容。
+  const alignStaticFrame = () => {
+    if (frameId || documentHidden) return
+    measureAnchor()
+    render()
   }
 
   pulseRequest = (x, y) => {
@@ -743,17 +758,17 @@ onMounted(() => {
     let ny = 0
     let nz = 1
     if (x !== null && y !== null) {
-      nx = (x - state.cx) / state.scale
-      ny = -(y - state.cy) / state.scale
-      const lenSq = nx * nx + ny * ny
-      if (lenSq < 1) {
-        nz = Math.sqrt(1 - lenSq)
-      } else {
-        const len = Math.sqrt(lenSq)
-        nx /= len
-        ny /= len
-        nz = 0
-      }
+      // 反投影到球面，球外点击沿同一方向落到可见轮廓。
+      const x0 = (x - state.cx) / state.scale
+      const y0 = (state.cy - y) / state.scale
+      const r2 = x0 * x0 + y0 * y0
+      const q = Math.min(r2, 1 / LIMB)
+      nz =
+        (q / FOCAL + Math.sqrt(Math.max(0, 1 - q * LIMB))) /
+        (1 + q / (FOCAL * FOCAL))
+      const factor = (1 - nz / FOCAL) / Math.max(1, Math.sqrt(r2 * LIMB))
+      nx = x0 * factor
+      ny = y0 * factor
     }
     // 视图空间 → 自转后模型空间：乘以 View 的转置
     const m = buildView(state.tilt, state.yaw, BASE_ROLL)
@@ -771,8 +786,8 @@ onMounted(() => {
     state.mouseTarget = event.pointerType === 'touch' ? 0 : 1
     const nx = event.clientX / Math.max(1, width) - 0.5
     const ny = event.clientY / Math.max(1, height) - 0.5
-    state.targetYaw = nx * 0.55
-    state.targetTilt = BASE_TILT + ny * 0.3
+    state.targetYaw = nx * 0.36
+    state.targetTilt = BASE_TILT + ny * 0.2
   }
 
   const handlePointerLeave = () => {
@@ -792,12 +807,19 @@ onMounted(() => {
 
   const handleVisibilityChange = () => {
     documentHidden = document.hidden
-    lastTime = 0
+    syncMotion()
+    alignStaticFrame()
   }
 
   const handleMotionChange = (event: MediaQueryListEvent) => {
     reducedMotion = event.matches
-    render()
+    if (reducedMotion) {
+      state.intro = 1
+      state.shockAge = 99
+      state.mouseActive = 0
+    }
+    syncMotion()
+    alignStaticFrame()
   }
 
   const handleContextLost = (event: Event) => {
@@ -806,7 +828,8 @@ onMounted(() => {
   }
 
   resize()
-  frameId = window.requestAnimationFrame(loop)
+  syncMotion()
+  window.addEventListener('scroll', alignStaticFrame, { passive: true })
 
   window.addEventListener('resize', resize, { passive: true })
   window.addEventListener('pointermove', handlePointerMove, { passive: true })
@@ -824,16 +847,12 @@ onMounted(() => {
       render()
     },
   )
-  watch(
-    () => props.paused,
-    (paused) => {
-      if (!paused) lastTime = 0
-    },
-  )
+  watch(() => props.paused, syncMotion)
 
   onBeforeUnmount(() => {
     pulseRequest = null
     window.cancelAnimationFrame(frameId)
+    window.removeEventListener('scroll', alignStaticFrame)
     window.removeEventListener('resize', resize)
     window.removeEventListener('pointermove', handlePointerMove)
     document.documentElement.removeEventListener(

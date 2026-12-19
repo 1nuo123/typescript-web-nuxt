@@ -8,9 +8,66 @@
     <div class="home-veil" aria-hidden="true" />
 
     <div class="relative z-10 flex min-h-screen flex-col">
-      <HomeTopNav hide-guest-login />
+      <!-- F07: 点击 Codex Remote 后 100ms 内立即切换为 Remote 外壳并展示打开状态，支持退回工作台 -->
+      <div
+        v-if="openingCodexShell"
+        class="codex-surface fixed inset-0 z-50 grid h-dvh grid-rows-[auto_minmax(0,1fr)] bg-canvas text-ink"
+        role="status"
+        aria-live="polite"
+      >
+        <header
+          class="flex h-12 items-center justify-between border-b border-line bg-surface px-4"
+        >
+          <span class="flex items-center gap-2 text-sm font-semibold">
+            <TerminalSquare class="size-4" aria-hidden="true" />
+            Codex <span class="font-normal text-ink-muted">Remote</span>
+          </span>
+          <button
+            type="button"
+            class="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line px-3 text-xs text-ink-muted hover:bg-surface-muted hover:text-ink"
+            @click="cancelOpeningCodex"
+          >
+            返回工作台
+          </button>
+        </header>
+        <div class="grid place-items-center bg-surface p-6">
+          <div class="grid max-w-sm justify-items-center gap-3 text-center">
+            <LoaderCircle
+              v-if="!navigationError"
+              class="size-6 animate-spin text-accent"
+              aria-hidden="true"
+            />
+            <p class="m-0 text-sm font-medium text-ink">
+              {{
+                navigationError ? '打开 Codex Remote 失败' : openingTargetLabel
+              }}
+            </p>
+            <p
+              v-if="navigationError"
+              class="m-0 text-xs text-danger"
+              role="alert"
+            >
+              {{ navigationError }}
+            </p>
+            <div v-if="navigationError" class="flex gap-2 pt-1">
+              <BaseButton
+                size="sm"
+                variant="secondary"
+                @click="cancelOpeningCodex"
+              >
+                返回工作台
+              </BaseButton>
+            </div>
+          </div>
+        </div>
+      </div>
 
-      <main class="flex flex-1 items-center px-4 py-8 sm:px-6 lg:px-10">
+      <HomeTopNav v-if="!openingCodexShell" hide-guest-login />
+
+      <main
+        :inert="openingCodexShell"
+        class="flex flex-1 items-center px-4 py-8 sm:px-6 lg:px-10"
+      >
         <div
           class="mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-6"
         >
@@ -61,20 +118,26 @@
             </section>
 
             <nav class="grid w-full max-w-md gap-3.5" aria-label="工作区入口">
-              <NuxtLink
+              <a
                 v-for="(entry, index) in workspaceEntries"
                 :key="entry.to"
-                :to="entry.to"
+                :href="entry.to"
+                :aria-disabled="navigatingTarget === entry.to || undefined"
                 :style="{
                   '--tone': entry.tone,
                   '--d': `${460 + index * 110}ms`,
                 }"
                 class="home-rise home-tile group"
+                @click="openWorkspaceEntry(entry, $event)"
                 @pointermove="handleTilePointerMove"
                 @pointerleave="handleTilePointerLeave"
               >
                 <span class="home-tile__icon" aria-hidden="true">
-                  <component :is="entry.icon" class="size-5" />
+                  <LoaderCircle
+                    v-if="navigatingTarget === entry.to"
+                    class="size-5 animate-spin"
+                  />
+                  <component :is="entry.icon" v-else class="size-5" />
                 </span>
 
                 <span class="grid min-w-0 flex-1 gap-1 text-left">
@@ -89,14 +152,18 @@
                     }}</kbd>
                   </span>
                   <span class="truncate text-[0.8125rem] text-ink-muted">
-                    {{ entry.description }}
+                    {{
+                      navigatingTarget === entry.to
+                        ? '正在打开…'
+                        : entry.description
+                    }}
                   </span>
                 </span>
 
                 <span class="home-tile__arrow" aria-hidden="true">
                   <ArrowUpRight class="size-4" />
                 </span>
-              </NuxtLink>
+              </a>
             </nav>
           </div>
 
@@ -145,6 +212,7 @@
 <script setup lang="ts">
 import {
   ArrowUpRight,
+  LoaderCircle,
   LogIn,
   Pause,
   Play,
@@ -158,10 +226,16 @@ import { AuthScope } from '~/types/auth'
 import {
   ACCOUNT_ROUTE,
   ADMIN_ROUTE_PREFIX,
+  CODEX_ROUTE_PREFIX,
   CODEX_TASKS_ROUTE,
   LOGIN_ROUTE,
+  PUBLIC_HOME_ROUTE,
   REGISTER_ROUTE,
 } from '~/types/routes'
+import {
+  readCodexLastRouteHint,
+  type CodexLastRouteHint,
+} from '~/utils/codex-presentation'
 
 const HOME_PAGE_TITLE = '首页'
 
@@ -180,6 +254,18 @@ const particlesPaused = ref(false)
 const particleField = ref<{ pulseCenter: () => void } | null>(null)
 const orbAnchor = ref<HTMLElement | null>(null)
 const clockLabel = ref('')
+const lastCodexHint = ref<CodexLastRouteHint | null>(null)
+watch(
+  () => authStore.principal?.subject_id,
+  (subjectId) => {
+    lastCodexHint.value = readCodexLastRouteHint(subjectId)
+  },
+  { immediate: true },
+)
+const navigatingTarget = ref<string | null>(null)
+const openingCodexShell = ref(false)
+const openingTargetLabel = ref('正在打开 Codex Remote…')
+const navigationError = ref('')
 
 const canOpenCodex = computed(
   () =>
@@ -232,13 +318,31 @@ const workspaceEntries = computed<WorkspaceEntry[]>(() => {
 
   const entries: WorkspaceEntry[] = []
   if (canOpenCodex.value) {
-    entries.push({
-      title: 'Codex Remote',
-      description: '远程代码会话、审批与差异审阅',
-      to: CODEX_TASKS_ROUTE,
-      icon: TerminalSquare,
-      tone: 'var(--ui-accent)',
-    })
+    const onlyRemote = !authStore.isAdmin
+    const resumeTarget = lastCodexHint.value
+    if (onlyRemote && resumeTarget) {
+      entries.push({
+        title: '继续上次工作',
+        description: resumeTarget.threadTitle
+          ? `${resumeTarget.workspaceName ? `${resumeTarget.workspaceName} · ` : ''}${resumeTarget.threadTitle}`
+          : resumeTarget.workspaceName
+            ? `打开项目「${resumeTarget.workspaceName}」`
+            : '直达 Codex Remote 上次访问位置',
+        to: resumeTarget.path,
+        icon: TerminalSquare,
+        tone: 'var(--ui-accent)',
+      })
+    } else {
+      entries.push({
+        title: 'Codex Remote',
+        description: resumeTarget?.workspaceName
+          ? `远程代码会话 · 上次项目「${resumeTarget.workspaceName}」`
+          : '远程代码会话、审批与差异审阅',
+        to: CODEX_TASKS_ROUTE,
+        icon: TerminalSquare,
+        tone: 'var(--ui-accent)',
+      })
+    }
   }
   if (authStore.isAdmin) {
     entries.push({
@@ -293,6 +397,55 @@ const updateClock = () => {
   }).format(new Date())
 }
 
+let previouslyPaused = false
+const router = useRouter()
+const openWorkspaceEntry = async (
+  entry: WorkspaceEntry,
+  event?: MouseEvent,
+): Promise<void> => {
+  if (
+    event &&
+    (event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0)
+  )
+    return
+  event?.preventDefault()
+  if (navigatingTarget.value || openingCodexShell.value) return
+  navigatingTarget.value = entry.to
+  navigationError.value = ''
+  if (entry.to.startsWith(CODEX_ROUTE_PREFIX)) {
+    previouslyPaused = particlesPaused.value
+    particlesPaused.value = true
+    openingTargetLabel.value = lastCodexHint.value?.workspaceName
+      ? `正在打开项目「${lastCodexHint.value.workspaceName}」…`
+      : '正在打开 Codex Remote…'
+    openingCodexShell.value = true
+  }
+  try {
+    const failure = await navigateTo(entry.to)
+    if (navigatingTarget.value !== entry.to) return
+    if (failure) throw new Error('导航未完成，请重试。')
+  } catch (error) {
+    if (navigatingTarget.value !== entry.to) return
+    navigationError.value =
+      error instanceof Error
+        ? error.message
+        : '页面加载失败，请重试或返回工作台。'
+    navigatingTarget.value = null
+  }
+}
+
+const cancelOpeningCodex = (): void => {
+  if (navigatingTarget.value) void router.replace(PUBLIC_HOME_ROUTE)
+  particlesPaused.value = previouslyPaused
+  openingCodexShell.value = false
+  navigationError.value = ''
+  navigatingTarget.value = null
+}
+
 const handleShortcut = (event: KeyboardEvent) => {
   if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return
   const target = event.target as HTMLElement | null
@@ -306,7 +459,7 @@ const handleShortcut = (event: KeyboardEvent) => {
   const entry = Number.isInteger(index) ? workspaceEntries.value[index] : null
   if (entry) {
     event.preventDefault()
-    void navigateTo(entry.to)
+    void openWorkspaceEntry(entry)
   }
 }
 

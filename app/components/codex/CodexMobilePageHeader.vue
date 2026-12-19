@@ -1,18 +1,23 @@
 <template>
   <header
-    class="codex-mobile-page-header -mx-4 -mt-4 mb-4 flex min-h-14 items-center gap-3 border-b border-line bg-surface px-3 pt-[env(safe-area-inset-top)]"
+    class="codex-mobile-page-header -mx-4 -mt-4 mb-4 flex min-h-14 items-center gap-2 border-b border-line bg-surface px-2.5 pt-[env(safe-area-inset-top)]"
   >
     <NuxtLink
-      :to="backRoute"
-      class="grid size-9 shrink-0 place-items-center rounded-md text-ink-muted no-underline hover:bg-surface-muted hover:text-ink"
-      title="返回 Remote"
-      aria-label="返回 Remote"
+      :to="resolvedBackRoute"
+      class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-lg px-2 text-xs font-medium text-ink-muted no-underline hover:bg-surface-muted hover:text-ink"
+      :title="resolvedBackLabel"
+      :aria-label="resolvedBackLabel"
     >
-      <ArrowLeft class="size-4" aria-hidden="true" />
+      <ArrowLeft class="size-4.5" aria-hidden="true" />
+      <span v-if="backLabel">{{ backLabel }}</span>
     </NuxtLink>
-    <div class="min-w-0">
-      <strong class="block truncate text-sm">Remote</strong>
-      <span class="block truncate text-xs text-ink-muted">{{ title }}</span>
+    <div class="min-w-0 flex-1">
+      <strong class="block truncate text-sm font-semibold text-ink">{{
+        title
+      }}</strong>
+      <span v-if="subtitle" class="block truncate text-xs text-ink-muted">{{
+        subtitle
+      }}</span>
     </div>
   </header>
 </template>
@@ -21,20 +26,35 @@
 import { ArrowLeft } from '@lucide/vue'
 import { buildCodexTaskRoute, buildCodexTasksRoute } from '~/types/routes'
 
-defineProps<{
-  title: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    title: string
+    subtitle?: string
+    backTo?: string
+    backLabel?: string
+  }>(),
+  {
+    subtitle: '',
+    backTo: undefined,
+    backLabel: undefined,
+  },
+)
 
 const sessionStore = useCodexSessionStore()
 const route = useRoute()
-const backRoute = computed(() => {
+
+const resolvedBackLabel = computed(() => props.backLabel || '返回 Remote')
+
+const resolvedBackRoute = computed(() => {
+  if (props.backTo) return props.backTo
   const returnTo = route.query.returnTo
   if (
     typeof returnTo === 'string' &&
-    returnTo.startsWith('/codex/tasks/') &&
+    returnTo.startsWith('/codex/') &&
     !returnTo.includes('\\')
-  )
+  ) {
     return returnTo
+  }
   const thread = sessionStore.selectedThread
   if (thread) {
     return buildCodexTaskRoute(thread.upstream_thread_id, {

@@ -1,0 +1,43 @@
+{
+  "url": "https://nuotop.xyz/codex/approval-center",
+  "viewport": {
+    "w": 390,
+    "h": 844
+  },
+  "doc": {
+    "w": 390,
+    "h": 844
+  },
+  "text": "Codex 审批 | 应用骨架\nRemote\n审批中心\n审批\n\n0 项待处理\n\n当前安全\n\n没有待处理审批\n\n新的命令、文件变更或权限请求会实时出现在这里。",
+  "headings": [
+    {
+      "text": "审批",
+      "x": 16,
+      "y": 88,
+      "w": 58.59375,
+      "h": 37.328125
+    },
+    {
+      "text": "没有待处理审批",
+      "x": 32,
+      "y": 241.3125,
+      "w": 162.125,
+      "h": 30
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 3.5,
+      "w": 36,
+      "h": 36
+    }
+  ],
+  "scrolls": []
+}

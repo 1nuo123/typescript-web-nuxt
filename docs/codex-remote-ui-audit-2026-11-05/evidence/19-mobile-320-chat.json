@@ -1,0 +1,164 @@
+{
+  "url": "https://nuotop.xyz/codex/tasks/01a1ab58-c9c9-7af2-ba53-eccaab8f701c?hostId=b29b5149-531d-4102-b3bb-101502dc66f1&workspaceId=18cbcc71-b93e-4ac2-a245-ff56321ed2e1",
+  "viewport": {
+    "w": 320,
+    "h": 640
+  },
+  "doc": {
+    "w": 320,
+    "h": 640
+  },
+  "text": "Codex 会话详情 | 应用骨架\nUI 检查专用：不要使用任何工具、命令或文件。请仅输出一段500字中文界面设计说明、一个3列4行Markdown表格、一个含120字符单行字母的代码块，最后写 UI_AUDIT_DONE。\n\ntest · DESKTOP-VBG4POT · 空闲\n\n你\n\nUI 检查专用：不要使用任何工具、命令或文件。请仅输出一段500字中文界面设计说明、一个3列4行Markdown表格、一个含120字符单行字母的代码块，最后写 UI_AUDIT_DONE。\n\n状态\n\ngpt-6-astra · high · 完全访问 · 不请求普通命令审批\n\n状态\n状态\n状态\n跳到最新\n发送给 Codex\n发送",
+  "headings": [
+    {
+      "text": "UI 检查专用：不要使用任何工具、命令或文件。请仅输出一段500字中文界面设计说明、一个3列4行Markdown表格、一个含120字符单行字母的代码块，最后写 UI_AUDIT_DONE。",
+      "x": 52,
+      "y": 14.25,
+      "w": 136,
+      "h": 19.984375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "返回 Remote",
+      "title": "返回 Remote",
+      "placeholder": null,
+      "x": 12,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "会话上下文",
+      "title": "会话上下文",
+      "placeholder": null,
+      "disabled": false,
+      "x": 196,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "运行设置",
+      "title": "运行设置",
+      "placeholder": null,
+      "x": 236,
+      "y": 17.5,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 153,
+      "y": 90.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 153,
+      "y": 122.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 153,
+      "y": 154.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 153,
+      "y": 186.5,
+      "w": 150,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "跳到最新",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 214,
+      "y": 420.015625,
+      "w": 82,
+      "h": 33.984375
+    },
+    {
+      "tag": "TEXTAREA",
+      "role": null,
+      "text": "",
+      "label": null,
+      "title": null,
+      "placeholder": "描述要在本机完成的工作…",
+      "disabled": false,
+      "x": 13,
+      "y": 483,
+      "w": 294,
+      "h": 96
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "发送",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 229,
+      "y": 583,
+      "w": 66,
+      "h": 32
+    }
+  ],
+  "scrolls": [
+    {
+      "tag": "DIV",
+      "cls": "h-full min-h-0 max-w-full touch-pan-y overflow-x-hidden overflow-y-auto overscroll-x-none overscroll-y-contain px-1",
+      "top": 0,
+      "height": 390,
+      "scrollHeight": 1818,
+      "x": 8,
+      "y": 76,
+      "w": 304,
+      "h": 390
+    }
+  ]
+}

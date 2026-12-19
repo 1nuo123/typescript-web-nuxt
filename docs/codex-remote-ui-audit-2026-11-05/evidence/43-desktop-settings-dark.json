@@ -1,0 +1,322 @@
+{
+  "url": "https://nuotop.xyz/codex/settings",
+  "viewport": {
+    "w": 1366,
+    "h": 768
+  },
+  "doc": {
+    "w": 1366,
+    "h": 768
+  },
+  "text": "Codex 电脑 | 应用骨架\n正在连接实时服务…\nCodex Remote\n选择主机\n选择主机\nDESKTOP-VBG4POT\n新建会话\n\n项目\n\n选择项目\n会话\n已归档\n\n当前项目还没有会话。\n\n搜索会话\n已归档\n设置\n电脑\n\n1 台已连接，1 台已登记\n\n连接我的电脑\nDESKTOP-VBG4POT\n在线\n兼容\n\nwindows · Agent 0.1.48 · stable\n\n进入工作台\n连接\n浏览器实时连接\n连接中\n事件流代次\n尚未连接\n使用用户代码连接\n通知\n系统通知\n开启通知\n\n通知仅在 Remote 页面保持打开时可用。\n\n外观\n\n选择适合你的阅读主题。\n\n跟随系统\n浅色\n深色",
+  "headings": [
+    {
+      "text": "电脑",
+      "x": 383,
+      "y": 76,
+      "w": 150.71875,
+      "h": 33.59375
+    },
+    {
+      "text": "DESKTOP-VBG4POT",
+      "x": 452,
+      "y": 201.578125,
+      "w": 139.953125,
+      "h": 19.984375
+    },
+    {
+      "text": "连接",
+      "x": 383,
+      "y": 309.5625,
+      "w": 870,
+      "h": 24
+    },
+    {
+      "text": "通知",
+      "x": 383,
+      "y": 537.53125,
+      "w": 870,
+      "h": 24
+    },
+    {
+      "text": "外观",
+      "x": 383,
+      "y": 712.53125,
+      "w": 132,
+      "h": 19.984375
+    }
+  ],
+  "controls": [
+    {
+      "tag": "A",
+      "role": null,
+      "text": "",
+      "label": "审批通知",
+      "title": "审批通知",
+      "placeholder": null,
+      "x": 231,
+      "y": 16,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "SELECT",
+      "role": null,
+      "text": "选择主机\nDESKTOP-VBG4POT",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 12,
+      "y": 64,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "新建会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": true,
+      "x": 12,
+      "y": 108,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "INPUT",
+      "role": null,
+      "text": "",
+      "label": "搜索会话",
+      "title": null,
+      "placeholder": "搜索会话",
+      "disabled": false,
+      "x": 12,
+      "y": 226.484375,
+      "w": 255,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "搜索",
+      "title": "搜索",
+      "placeholder": null,
+      "disabled": false,
+      "x": 235,
+      "y": 230.484375,
+      "w": 28,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 14,
+      "y": 272.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": "tab",
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 139.5,
+      "y": 272.484375,
+      "w": 125.5,
+      "h": 28
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "搜索会话",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 8,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "已归档",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 97,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "A",
+      "role": null,
+      "text": "设置",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "x": 186,
+      "y": 724,
+      "w": 85,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "收起导航",
+      "title": "收起导航",
+      "placeholder": null,
+      "disabled": false,
+      "x": 296,
+      "y": 18,
+      "w": 36,
+      "h": 36
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "连接我的电脑",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1116.59375,
+      "y": 84.78125,
+      "w": 136.40625,
+      "h": 40
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "进入工作台",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1073,
+      "y": 205.5625,
+      "w": 91,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "重命名电脑",
+      "title": "重命名电脑",
+      "placeholder": null,
+      "disabled": false,
+      "x": 1168,
+      "y": 205.5625,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "",
+      "label": "撤销电脑",
+      "title": "撤销电脑",
+      "placeholder": null,
+      "disabled": false,
+      "x": 1204,
+      "y": 205.5625,
+      "w": 32,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "使用用户代码连接",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 383,
+      "y": 456.53125,
+      "w": 130,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "开启通知",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1158,
+      "y": 588.53125,
+      "w": 78,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "跟随系统",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1059,
+      "y": 716.515625,
+      "w": 78,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "浅色",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1141,
+      "y": 716.515625,
+      "w": 52,
+      "h": 32
+    },
+    {
+      "tag": "BUTTON",
+      "role": null,
+      "text": "深色",
+      "label": null,
+      "title": null,
+      "placeholder": null,
+      "disabled": false,
+      "x": 1197,
+      "y": 716.515625,
+      "w": 52,
+      "h": 32
+    }
+  ],
+  "scrolls": [
+    {
+      "tag": "SECTION",
+      "cls": "codex-page mx-auto grid h-full w-full min-w-0 max-w-4xl grid-cols-1 gap-8 overflow-y-auto p-4 sm:p-6",
+      "top": 0,
+      "height": 768,
+      "scrollHeight": 793,
+      "x": 343,
+      "y": 0,
+      "w": 960,
+      "h": 768
+    }
+  ]
+}

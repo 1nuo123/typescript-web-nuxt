@@ -9,6 +9,7 @@ services:
     pull_policy: build
     restart: unless-stopped
     init: true
+    stop_grace_period: 20s
     ports:
       - '127.0.0.1:${FRONTEND_HOST_PORT:-3000}:3000'
     environment:
